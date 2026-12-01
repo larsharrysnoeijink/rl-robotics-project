@@ -1,0 +1,1360 @@
+<title>RL project hw week 10</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a study companion for Homework 2, plain words first
+   IDEA a lab notebook following the brief's parts: code, PPO, SAC, compare, own experiment, session questions
+   PICTURE live learning curves of our seeds against the course reference; animated mechanisms
+   COLOUR white ground, navy ink, a deep blue header band, pale blue fields, blue accent; SAC teal and lam0 orange as the only other series hues
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT laptop: chart 60% left, blue panel right; phone: stacked, chart first */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1020);--ink:light-dark(#0a1f44,#e6eeff);--mute:light-dark(#6f7f9c,#8695b5);--line:light-dark(#dbe4f3,#1f2b47);--mint:light-dark(#d4e5ff,#17305f);--mintink:light-dark(#0a1f44,#d4e5ff);--act:light-dark(#1d4ed8,#8fb4ff);--panel:light-dark(#f2f6fd,#0e1730);--sac:light-dark(#0f9488,#4fe0c8);--var:light-dark(#e8590c,#ff9a5c);--hero:light-dark(#0f3d9e,#0c2560);--ent:light-dark(#7c3aed,#b794ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);max-width:24ch}
+h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:10px}
+h3{font-size:18px}
+.part{font-family:"Space Grotesk",sans-serif;font-size:clamp(28px,3.2vw,38px);margin:0 0 6px;color:var(--act)}
+.band{padding-block:clamp(24px,3.4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hero{background:var(--hero);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem)}
+.hero code{color:#fff}
+.alt{background:var(--panel)}
+.head{border-top:4px solid var(--act)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{max-width:68ch;margin:10px 0 0;font-size:17px}
+.formula{font-family:"Space Grotesk",sans-serif;font-size:clamp(16px,1.9vw,20px);margin:14px 0 0;overflow-x:auto;white-space:nowrap}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav a{color:inherit;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:8px 12px;font-weight:600;font-size:15px}
+nav a:hover{background:rgba(255,255,255,.14)}
+.status{display:grid;gap:8px 18px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-top:18px}
+.prog{font-size:14px;font-variant-numeric:tabular-nums}
+.prog .bar{height:6px;background:rgba(255,255,255,.25);border-radius:3px;margin-top:4px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:#fff}
+.top{display:grid;gap:20px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);margin-top:20px}
+.fig{position:relative;min-height:400px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.fig.drag{touch-action:none;cursor:ew-resize}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.side{background:var(--mint);color:var(--mintink);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.side p{margin:0}
+.ctl label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.ctl output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:currentColor;margin:0}
+.read{display:grid;grid-template-columns:auto auto;gap:4px 16px;font-size:15px;font-variant-numeric:tabular-nums;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:12px;margin:0}
+.read dt{opacity:.8}
+.read dd{margin:0;text-align:right;font-weight:600}
+.read .big{font-size:20px}
+.verdict{font-size:15px;line-height:1.45;margin:0;min-height:4.4em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid var(--act);vertical-align:middle;margin-right:6px}
+.legend i.d{border-top:2px dashed var(--mute)}
+.legend i.f{border-top-color:var(--mute)}
+.legend i.r{border-top:2px solid color-mix(in srgb,var(--mute) 60%,transparent)}
+.legend i.s{border-top-color:var(--sac)}
+.legend i.v{border-top-color:var(--var)}
+.legend i.b{height:12px;border:0;background:var(--mint);width:16px}
+.legend i.g{height:12px;border:0;background:var(--mute);width:10px}
+.legend i.k{height:12px;border:0;background:var(--act);width:10px}
+.words{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:22px}
+.word{border-top:3px solid var(--act);padding-top:10px}
+.word p{margin:6px 0 0;font-size:15px}
+.word .ex{color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.btn:hover{background:var(--ink);color:var(--bg)}
+.side button.btn:hover{background:var(--mintink);color:var(--mint)}
+button.btn[aria-pressed=true]{background:var(--act);color:var(--bg);border-color:var(--act)}
+.chips{display:grid;gap:8px;grid-template-columns:repeat(8,minmax(0,1fr));margin-top:12px}
+.chip{border:1px solid var(--act);border-radius:6px;padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.4;background:var(--bg)}
+.chip b{display:block;font-size:14px}
+.chip.flat{border-color:var(--line);color:var(--mute)}
+.chip.flat b{color:var(--ink)}
+.story{font-size:15px;line-height:1.45;margin:0;min-height:6em}
+.route{display:grid;gap:10px;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:16px;counter-reset:s}
+.stop{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px}
+.stop h3{font-size:16px}
+.stop h3::before{counter-increment:s;content:counter(s) ". "}
+.stop p{margin:6px 0 0;font-size:14px}
+.stop.hot{background:var(--act);color:var(--bg);border-color:transparent}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:15px}
+.cases{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+.case{border:1px solid var(--line);border-radius:6px;padding:14px;background:var(--bg);text-align:left;font:inherit;color:inherit;cursor:pointer;display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;align-items:center}
+.case:hover{border-color:var(--act)}
+.case:focus-visible,button.btn:focus-visible,.opt:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.case .mini{position:relative;height:110px}
+.case .mini>svg{position:absolute;inset:0;width:100%;height:100%}
+.case p{margin:6px 0 0;font-size:15px}
+.tag{font-size:13px;font-weight:600}
+.batch{display:grid;gap:24px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.side th,.side td{border-color:color-mix(in srgb,currentColor 20%,transparent)}
+th{font-weight:600;font-size:14px}
+td.m{font-weight:700}
+tr.flat td{color:var(--mute)}
+tr.flat td.m{color:var(--ink)}
+tr.sel td{background:var(--mint);color:var(--mintink)}
+tfoot td{border:0;font-weight:700;padding-top:12px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;font:14px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;margin:12px 0}
+.weights{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:8px}
+.weights div{border:1px solid var(--line);border-radius:4px;text-align:center;font-size:13px;padding:6px 0;font-variant-numeric:tabular-nums}
+.small{font-size:14px;color:var(--mute)}
+code{font:14px ui-monospace,Consolas,monospace}
+.ok{display:inline-block;background:var(--act);color:var(--bg);border-radius:6px;padding:6px 12px;font-weight:600;margin-top:14px}
+.sub{margin-top:clamp(32px,4vw,56px)}
+.cm{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg);margin-top:14px}
+.cmr{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.cmr:first-child{border-top:0}
+.cmr.h{background:var(--mint);color:var(--mintink);font-weight:600;font-size:14px}
+.cmr.h>div{padding:8px 12px}
+.cmr>code{padding:8px 12px;white-space:pre;overflow-x:auto;font-size:13px;line-height:1.5;background:var(--panel)}
+.cmr>code i{font-style:normal;color:var(--mute);margin-right:10px}
+.cmr>code em{font-style:normal;color:var(--mute)}
+.mth{padding:8px 12px;font-family:"Space Grotesk",Inter,sans-serif;font-size:16px;line-height:1.4}
+.mth small{display:block;font-family:Inter,sans-serif;font-size:13px;color:var(--mute)}
+.cmgrid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.opts{display:grid;gap:20px;grid-template-columns:minmax(0,300px) minmax(0,1fr);margin-top:20px;align-items:start}
+.optlist{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer}
+.opt:hover{border-color:var(--act)}
+.opt[aria-pressed=true]{background:var(--act);color:var(--bg);border-color:var(--act)}
+.opt b{display:block;font-size:15px}
+.opt span{font-size:13px;opacity:.85}
+.ofig{position:relative;height:340px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.ofig>svg{position:absolute;inset:0;width:100%;height:100%}
+.facts{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}
+.fact{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.fact h3{font-size:16px;margin-bottom:6px}
+.fact p{margin:0;font-size:15px}
+.fact.wide{grid-column:1/-1}
+.howto{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--act);border-radius:6px;padding:14px 16px;max-width:1240px}
+.howto h3{font-size:16px;margin-bottom:6px}
+.howto p{margin:0;font-size:15px}
+.facts.f3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.report{margin-top:18px;border-top:2px solid var(--act)}
+.rrow{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.rrow h3{color:var(--act)}
+.rrow p{margin:0}
+blockquote{margin:0 0 8px;padding:10px 14px;background:var(--mint);color:var(--mintink);border-radius:6px;font-size:17px}
+.legend i.e{border-top-color:var(--ent)}
+.qa{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px}
+.q{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.q h3{font-size:18px}
+.q h3 span{color:var(--act);margin-right:6px}
+.q p{margin:0;font-size:15px}
+.q .ans{border-left:3px solid var(--act);padding-left:12px}
+.q .qfig{position:relative;height:240px;border:1px solid var(--line);border-radius:6px}
+.q .qfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.q img{border:1px solid var(--line);border-radius:6px;background:#fff;max-height:340px;object-fit:contain}
+.bars{display:flex;flex-direction:column;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}
+.bars div{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) auto;gap:8px;align-items:center}
+.bars b{display:block;height:14px;background:var(--act);border-radius:2px}
+.bars b.s{background:var(--sac)}
+.bars b.v{background:var(--var)}
+.wrow{display:grid;grid-template-columns:70px repeat(8,minmax(0,1fr));gap:3px;font-size:12px;align-items:center;font-variant-numeric:tabular-nums}
+.wrow div{text-align:center;border-radius:3px;padding:4px 0}
+@media(max-width:980px){.words{grid-template-columns:repeat(2,minmax(0,1fr))}.route{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px){.facts.f3{grid-template-columns:minmax(0,1fr)}.top,.batch,.opts,.qa{grid-template-columns:minmax(0,1fr)}.fig{min-height:330px}.chips{grid-template-columns:repeat(4,minmax(0,1fr))}.optlist{flex-direction:row;flex-wrap:wrap}.opt{flex:1 1 200px}}
+@media(max-width:700px){.cmr{grid-template-columns:minmax(0,1fr)}.cmr.h>div:last-child{display:none}.mth{border-top:1px dashed var(--line)}}
+@media(max-width:600px){.rrow{grid-template-columns:minmax(0,1fr);gap:8px}.words,.cases,.facts{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(2,minmax(0,1fr))}.case{grid-template-columns:minmax(0,120px) minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.weights div{font-size:11px}.ofig{height:300px}}
+</style>
+<style>
+/* ---------- part 7: the arm on screen, training progression, the two training loops ---------- */
+.v7bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:18px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.v7scrub{flex:1 1 240px;display:flex;align-items:center;gap:12px}
+.v7scrub output{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.4em;text-align:right}
+.v7grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.v7grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v7p{--c:var(--mute);background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.v7ph{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;min-height:44px}
+.v7ph h3{color:var(--c)}
+.v7sel{font:600 15px Inter,sans-serif;min-height:44px;max-width:100%;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.v7sel:focus-visible,#part7 input[type=range]:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.v7body,.v7ro{display:flex;flex-direction:column;gap:10px}
+.v7arm{position:relative;aspect-ratio:1/1;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:hidden}
+.v7arm>svg,.v7curve>svg,.v7mem>svg,.v7clock>svg{position:absolute;inset:0;width:100%;height:100%}
+.v7r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:14px;font-variant-numeric:tabular-nums;margin:0}
+.v7r dt{color:var(--mute)}
+.v7r dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}
+.v7tq{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;gap:6px 8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.v7tq span:nth-child(3n){text-align:right;font-weight:600}
+.v7tq .tr{position:relative;height:10px;background:var(--panel);border-radius:2px;overflow:hidden}
+.v7tq .tr::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid var(--mute)}
+.v7tq .tr i{position:absolute;left:50%;top:0;bottom:0;width:50%;background:var(--c);transform-origin:0 50%;transform:scaleX(0)}
+.v7badge{margin:0;align-self:flex-start;font-size:13px;font-weight:600;line-height:1.3;border:1px solid var(--line);border-radius:6px;padding:4px 8px;color:var(--mute);font-variant-numeric:tabular-nums}
+.v7badge.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--bg));color:var(--ink)}
+.v7pg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+.v7pc{display:flex;flex-direction:column;gap:8px}
+.v7pc p{margin:0}
+.v7curve{position:relative;flex:1 1 170px;min-height:170px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.v7empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center;font-size:14px;background:color-mix(in srgb,var(--bg) 90%,transparent)}
+.v7empty[hidden]{display:none}
+.v7empty b{font-family:"Space Grotesk",Inter,sans-serif;font-size:18px;line-height:1.2}
+.v7empty span{color:var(--mute);max-width:34ch}
+#part7 button.btn:disabled,#part7 button.btn:disabled:hover{opacity:.45;cursor:default;background:transparent;color:inherit}
+#part7 input[type=range]:disabled{opacity:.45}
+.v7clock{position:relative;height:124px;border:1px solid var(--line);border-radius:6px;background:var(--bg);margin-top:14px}
+.v7mem{position:relative;height:92px}
+.v7st{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;counter-reset:v7}
+.v7st li{counter-increment:v7;display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 8px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:14px;line-height:1.35;transition:background-color .12s,border-color .12s}
+.v7st li::before{content:counter(v7);grid-row:1/3;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--c);font-weight:700;font-size:13px;display:grid;place-items:center}
+.v7st li b{font-size:15px}
+.v7st li span{grid-column:2;color:var(--mute)}
+.v7st li.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,var(--bg));box-shadow:inset 4px 0 0 var(--c)}
+.v7st li.on span{color:var(--ink)}
+.v7p.wait .v7st,.v7p.wait .v7mem{opacity:.5}
+.v7tab{min-width:560px}
+.v7tab th,.v7tab td{white-space:normal;vertical-align:top}
+@media(max-width:1180px){.v7grid.prog{grid-template-columns:minmax(0,1fr)}.v7grid.prog .v7pg{grid-template-columns:minmax(0,340px) minmax(200px,1fr)}}
+@media(max-width:860px){.v7grid,.v7grid.two{grid-template-columns:minmax(0,1fr)}.v7stick{position:sticky;top:0;z-index:3}}
+@media(min-width:601px) and (max-width:860px){.v7grid.th .v7body{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:start}}
+@media(max-width:600px){.v7grid.prog .v7pg{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band hero"><div class="wrap">
+  <h1>Homework 2: PPO and SAC on the planar arm</h1>
+  <p class="lede">Milestone 2 report, group 8, seeds 80, 81 and 82. The sections follow the parts of the brief. Results are read from our runs in <code>runs/</code> and compared with the course's reference runs in <code>reference/w11/</code>.</p>
+  <nav><a href="#part1">1 · Implementation</a><a href="#part2">2 · PPO</a><a href="#part3">3 · SAC</a><a href="#part4">4 · Compare</a><a href="#part5">5 · Experiment</a><a href="#part6">6 · Questions</a><a href="#part7">7 · Visual</a></nav>
+  <div class="status" id="status"></div>
+  <p id="asof" style="margin:10px 0 0;font-size:14px;opacity:.85"></p>
+</div></section>
+
+<!-- ================= PART 1 ================= -->
+<section class="band alt head" id="part1"><div class="wrap">
+  <p class="part">1 · Implementation</p>
+  <p class="lede" style="margin:0">The two functions completed in <code>models/ppo.py</code>, each line next to the formula it implements. SAC is supplied complete by the course.</p>
+  <div class="cm">
+    <div class="cmr h"><div>gae_advantages, models/ppo.py</div><div>formula</div></div>
+    <div class="cmr"><code><i>33</i>advantages = torch.zeros_like(rewards)</code><div class="mth">A<sub>t</sub> ← 0 for every t<small>storage for the results</small></div></div>
+    <div class="cmr"><code><i>34</i>delta_t = rewards + gamma * next_values * (1 - terminated) - values</code><div class="mth">δ<sub>t</sub> = r<sub>t</sub> + γ(1 − d<sub>t</sub>)V(x<sub>t+1</sub>) − V(x<sub>t</sub>)<small>d<sub>t</sub> = 1 if x<sub>t+1</sub> is truly terminal: nothing to bootstrap</small></div></div>
+    <div class="cmr"><code><i>35</i>next_advantage = 0.0  <em># A_{t+1}; zero after the last step of the rollout</em></code><div class="mth">A<sub>T</sub> = 0<small>nothing after the end of the rollout</small></div></div>
+    <div class="cmr"><code><i>36</i>for t in reversed(range(len(rewards))):  <em># backwards, so A_{t+1} is ready before A_t</em></code><div class="mth">t = T−1, T−2, …, 0</div></div>
+    <div class="cmr"><code><i>37</i>    advantages[t] = delta_t[t] + gamma * lam * (1 - episode_over[t]) * next_advantage</code><div class="mth">A<sub>t</sub> = δ<sub>t</sub> + γλ(1 − o<sub>t</sub>)A<sub>t+1</sub><small>o<sub>t</sub> = 1 if the episode ended at t, for any reason: the sum stops</small></div></div>
+    <div class="cmr"><code><i>38</i>    next_advantage = advantages[t]</code><div class="mth">A<sub>t</sub> is the A<sub>t+1</sub> of step t − 1</div></div>
+    <div class="cmr"><code><i>44</i>return advantages</code><div class="mth">A<sub>t</sub> = Σ<sub>k</sub> (γλ)<sup>k</sup> δ<sub>t+k</sub><small>unrolled, until the episode ends</small></div></div>
+  </div>
+  <div class="cm">
+    <div class="cmr h"><div>clipped_actor_loss, models/ppo.py</div><div>formula</div></div>
+    <div class="cmr"><code><i>49</i>A = advantages</code><div class="mth">Â<sub>t</sub><small>from GAE, normalised per batch</small></div></div>
+    <div class="cmr"><code><i>50</i>clipped_ratio = torch.clamp(ratio, 1 - clip_eps, 1 + clip_eps)</code><div class="mth">clip(ρ<sub>t</sub>, 1−ε, 1+ε)<small>ρ<sub>t</sub> = π<sub>θ</sub>(u<sub>t</sub>|x<sub>t</sub>) / π<sub>old</sub>(u<sub>t</sub>|x<sub>t</sub>)</small></div></div>
+    <div class="cmr"><code><i>51</i>min_clip = torch.min(ratio * A, clipped_ratio * A)</code><div class="mth">min( ρ<sub>t</sub>Â<sub>t</sub> , clip(ρ<sub>t</sub>, 1−ε, 1+ε)Â<sub>t</sub> )</div></div>
+    <div class="cmr"><code><i>52</i>mean_min_clip = min_clip.mean()</code><div class="mth">L<sup>CLIP</sup>(θ) = (1/N) Σ<sub>t</sub> min( … )</div></div>
+    <div class="cmr"><code><i>56</i>return mean_min_clip * -1</code><div class="mth">loss = −L<sup>CLIP</sup>(θ)<small>the optimiser minimises, PPO maximises L<sup>CLIP</sup></small></div></div>
+  </div>
+  <span class="ok">All 8 unit tests pass · python -m unittest tests.test_c2_ppo</span>
+  <div class="words">
+    <div class="word"><h3>Policy π(u|x)</h3><p>The stochastic controller. In state x it defines a Gaussian over the joint torques u, with a learned mean and spread σ.</p><p class="ex">Learning moves the mean towards better torques and adapts σ, which sets how widely the policy explores.</p></div>
+    <div class="word"><h3>Advantage Â</h3><p>How much better action u performed than the policy's average behaviour in x: A(x, u) = Q(x, u) − V(x). Estimated from the batch with GAE.</p><p class="ex">Â &gt; 0: increase the probability of u. Â &lt; 0: decrease it.</p></div>
+    <div class="word"><h3>Probability ratio ρ</h3><p>The probability of the sampled action under the current policy divided by its probability under the policy that collected the data. ρ = 1: unchanged.</p><p class="ex">ρ = 1.3: the action is now 30% more likely than when the data was collected.</p></div>
+    <div class="word"><h3>Clip range ε</h3><p>PPO's approximate trust region: the objective rewards a change in ρ only within [1 − ε, 1 + ε]. A hyperparameter.</p><p class="ex"><code>clip_eps = 0.2</code>: up to ±20% per update, after which the incentive vanishes.</p></div>
+  </div>
+
+  <div class="sub">
+  <h2>Illustration: one batch, with and without the clip</h2>
+  <p class="lede" style="margin:0">A one-parameter policy, the mean μ of a Gaussian with fixed spread 0.8, learns from eight actions sampled by the old policy; the best action is u = 1.2. Both learners take 30 gradient steps on the same batch: one maximises the clipped objective, the other the unclipped surrogate ρÂ.</p>
+  <div class="top">
+    <div>
+      <div class="fig"><svg id="toy" aria-label="Toy policy learning from a batch"></svg></div>
+      <div class="legend"><span><i class="b"></i>old policy π<sub>old</sub>, which collected the batch</span><span><i></i>clipped objective</span><span><i class="d"></i>unclipped surrogate</span><span>● Â &gt; 0 &nbsp; ○ Â &lt; 0</span></div>
+    </div>
+    <div class="side">
+      <div class="btns"><button class="btn" id="play">Play</button><button class="btn" id="step">Step</button><button class="btn" id="reset">Reset</button></div>
+      <div class="ctl"><label for="eps2">Clip range ε <output id="eps2O"></output></label><input id="eps2" type="range" min="0.05" max="0.5" step="0.01" value="0.2"></div>
+      <dl class="read">
+        <dt>batch · step</dt><dd id="ty1"></dd>
+        <dt>μ with clip</dt><dd id="ty2" class="big"></dd>
+        <dt>μ without clip</dt><dd id="ty3"></dd>
+        <dt>largest ρ without clip</dt><dd id="ty4"></dd>
+      </dl>
+      <p class="story" id="story"></p>
+    </div>
+  </div>
+  <div class="chips" id="chips" aria-label="Samples seen by the clipped learner"></div>
+  <p class="small" style="margin-top:8px">Each card is one sampled action in the clipped learner's batch, with its advantage and current ratio. "Clipped": the sample has left the clip range and contributes no gradient.</p>
+  </div>
+
+  <div class="sub">
+  <h2>Data flow of one PPO update</h2>
+  <p class="lede" style="margin:0">Â and ρ are computed from data, not tuned. The clip acts on ρ only; Â scales the result.</p>
+  <div class="route">
+    <div class="stop"><h3>Collect</h3><p>Roll out the current policy π<sub>old</sub> for n_steps = 2048 steps; store x, u, r, x'.</p></div>
+    <div class="stop"><h3>Critic</h3><p>Evaluate V(x) and V(x') with the value network.</p></div>
+    <div class="stop"><h3>GAE</h3><p>Compute Â<sub>t</sub> and normalise it over the batch. Fixed during the update.</p></div>
+    <div class="stop"><h3>Store</h3><p>Store log π<sub>old</sub>(u<sub>t</sub>|x<sub>t</sub>). Fixed during the update.</p></div>
+    <div class="stop hot"><h3>Update</h3><p>10 epochs over minibatches of 64: log π<sub>θ</sub> → ρ = exp(log π<sub>θ</sub> − log π<sub>old</sub>) → clipped loss → gradient step.</p></div>
+    <div class="stop"><h3>Discard</h3><p>Discard the batch and repeat with the updated policy.</p></div>
+  </div>
+  <div class="tagrow"><span><b>Computed:</b> Â, ρ</span><span><b>Hyperparameters (DEFAULTS):</b> ε = 0.2, γ = 0.99, λ = 0.95, n_epochs = 10</span></div>
+  </div>
+
+  <div class="sub">
+  <h2>The clipped objective for a single sample</h2>
+  <p class="formula">L(θ) = Ê[ min( ρ<sub>t</sub>(θ) Â<sub>t</sub> , clip(ρ<sub>t</sub>(θ), 1−ε, 1+ε) Â<sub>t</sub> ) ]</p>
+  <p class="lede">Drag across the plot to change ρ. The clip range is centred at ρ = 1 because ρ = 1 means the update has not yet changed the probability of this action. Blue segments have a non-zero gradient; grey segments have zero gradient.</p>
+  <div class="top">
+    <div>
+      <div class="fig drag" id="fig"><svg id="main" aria-label="Per-sample PPO objective against the ratio"></svg></div>
+      <div class="legend"><span><i></i>gradient flows</span><span><i class="f"></i>flat, gradient 0</span><span><i class="d"></i>ρÂ without the clip</span><span><i class="b"></i>band [1−ε, 1+ε]</span></div>
+    </div>
+    <div class="side">
+      <div class="ctl"><label for="rho">Ratio ρ <output id="rhoO"></output></label><input id="rho" type="range" min="0.02" max="2.2" step="0.01" value="1.35"></div>
+      <div class="ctl"><label for="adv">Advantage Â <output id="advO"></output></label><input id="adv" type="range" min="-2" max="2" step="0.05" value="1"></div>
+      <div class="ctl"><label for="eps">Clip range ε <output id="epsO"></output></label><input id="eps" type="range" min="0.05" max="0.5" step="0.01" value="0.2"></div>
+      <dl class="read">
+        <dt>ρÂ</dt><dd id="r1"></dd>
+        <dt>clip(ρ, 1−ε, 1+ε)·Â</dt><dd id="r2"></dd>
+        <dt>min, the objective</dt><dd id="r3" class="big"></dd>
+        <dt>∂(min)/∂ρ</dt><dd id="r4"></dd>
+        <dt>loss term = −min</dt><dd id="r5"></dd>
+      </dl>
+      <p class="verdict" id="verdict"></p>
+    </div>
+  </div>
+  <div class="cases" id="cases"></div>
+  </div>
+
+  <div class="sub">
+  <h2>Generalised advantage estimation</h2>
+  <p class="lede" style="margin:0">δ<sub>t</sub> = r<sub>t</sub> + γV(x<sub>t+1</sub>) − V(x<sub>t</sub>) is the temporal-difference error: how much better step t went than the critic predicted. A<sub>t</sub> = δ<sub>t</sub> + γλA<sub>t+1</sub> accumulates the subsequent TD errors with weight (γλ)<sup>k</sup>, so it is computed backwards from the end of the rollout. Select a column to see its weights.</p>
+  <div class="top">
+    <div>
+      <div class="fig" id="gfig"><svg id="gae" aria-label="TD errors and GAE advantages over an 8-step rollout"></svg></div>
+      <div class="legend"><span><i class="g"></i>δ<sub>t</sub>, TD error</span><span><i class="k"></i>A<sub>t</sub>, GAE advantage</span><span><i class="b"></i>selected step</span></div>
+      <p class="small" style="margin:12px 0 0">Weights on δ<sub>t</sub>, δ<sub>t+1</sub>, … that make up the selected A<sub>t</sub>:</p>
+      <div class="weights" id="weights"></div>
+    </div>
+    <div class="side">
+      <div class="btns"><button class="btn" id="sweep">Run the backward pass</button></div>
+      <div class="ctl"><label for="gam">Discount γ <output id="gamO"></output></label><input id="gam" type="range" min="0.8" max="1" step="0.01" value="0.99"></div>
+      <div class="ctl"><label for="lam">λ <output id="lamO"></output></label><input id="lam" type="range" min="0" max="1" step="0.05" value="0.95"></div>
+      <p class="verdict" id="gread" style="min-height:5.5em"></p>
+      <p class="small" style="color:inherit;opacity:.8">λ = 0: A<sub>t</sub> = δ<sub>t</sub>, which relies fully on the critic. λ = 1: A<sub>t</sub> is the discounted return minus V(x<sub>t</sub>), free of critic bias but with higher variance.</p>
+    </div>
+  </div>
+  <div class="scroll" style="margin-top:18px"><table><thead><tr><th>t</th><th>r</th><th>V(x)</th><th>V(x')</th><th>end</th><th>δ</th><th>A</th></tr></thead><tbody id="grows"></tbody></table></div>
+  <p class="small">Step 3 ends on a time limit: the sum stops, but V(x') is still bootstrapped. Step 7 is a true terminal state: nothing is bootstrapped, so its V(x') of 0.50 is ignored.</p>
+  </div>
+
+  <div class="sub batch">
+  <div>
+    <h2>Worked example: the loss over a minibatch</h2>
+    <div class="scroll"><table><thead><tr><th>t</th><th>ρ</th><th>Â</th><th>ρÂ</th><th>clip·Â</th><th>min</th></tr></thead><tbody id="rows"></tbody><tfoot><tr><td colspan="5" style="text-align:left">mean of min</td><td id="mean"></td></tr><tr><td colspan="5" style="text-align:left">loss = −mean</td><td id="loss"></td></tr></tfoot></table></div>
+    <p class="small">Grey rows select the clipped term and contribute no gradient. ε follows the slider of the single-sample plot.</p>
+  </div>
+  <div>
+    <h3>Test values for clipped_actor_loss</h3>
+    <pre id="code"></pre>
+    <button class="btn" id="again">New batch</button>
+    <h3 style="margin-top:24px">Limitation</h3>
+    <p>The clip removes the incentive to move ρ outside the clip range; it does not bound the policy change. Several epochs on one batch can still move the policy far from π<sub>old</sub> (Week 10 deck).</p>
+  </div>
+  </div>
+</div></section>
+
+<!-- ================= PART 2 ================= -->
+<section class="band head" id="part2"><div class="wrap">
+  <p class="part">2 · PPO, three seeds</p>
+  <p class="lede" style="margin:0">500 000 environment steps per seed, evaluated every 25 000 steps. Seed 80 also stores its transitions (dataset.npz) for later milestones.</p>
+  <div class="howto"><h3>How to read the learning curves</h3><p><b>Evaluation return</b> (left axis) is the sum of the rewards over one 200-step episode (4 s at 50 Hz), starting from the hanging pose and using the policy's mean action without exploration noise, averaged over 20 evaluation episodes. Each step's reward is r = −‖p − p<sub>target</sub>‖ − 0.05‖u‖², minus the fingertip's distance to the target in metres and a small torque penalty. Higher is better. A return of 0 would mean the fingertip sat on the target for the whole episode, which is impossible from hanging. <b>The right axis</b> converts the return to −return / 200: the average distance to the target over the episode, in metres, plus at most 0.1 from the torque penalty. LQR's −279 means the fingertip stayed about 1.4 m from the target on average.</p></div>
+  <div class="top">
+    <div>
+      <div class="fig"><svg id="c2" aria-label="PPO evaluation return against environment steps"></svg></div>
+      <div class="legend"><span><i></i>our seeds</span><span><i class="r"></i>course reference, 10 seeds</span><span><i class="d"></i>LQR baseline</span></div>
+    </div>
+    <div class="side"><h3>Final evaluation</h3><div class="scroll"><table id="t2"></table></div><p class="small" style="color:inherit;opacity:.85" id="n2"></p></div>
+  </div>
+</div></section>
+
+<!-- ================= PART 3 ================= -->
+<section class="band alt head" id="part3"><div class="wrap">
+  <p class="part">3 · SAC, two seeds</p>
+  <p class="lede" style="margin:0">200 000 environment steps per seed, evaluated every 10 000 steps. SAC is off-policy: it learns from a replay buffer of past transitions, whereas PPO discards each batch after its update. The axes are those of Part 2.</p>
+  <div class="top">
+    <div>
+      <div class="fig"><svg id="c3" aria-label="SAC evaluation return against environment steps"></svg></div>
+      <div class="legend"><span><i class="s"></i>our seeds</span><span><i class="r"></i>course reference, 6 seeds</span><span><i class="d"></i>LQR baseline</span></div>
+    </div>
+    <div class="side"><h3>Final evaluation</h3><div class="scroll"><table id="t3"></table></div><p class="small" style="color:inherit;opacity:.85" id="n3"></p></div>
+  </div>
+</div></section>
+
+<!-- ================= PART 4 ================= -->
+<section class="band head" id="part4"><div class="wrap">
+  <p class="part">4 · Comparison and assigned variation</p>
+  <p class="lede" style="margin:0">Sample efficiency and computational cost can rank the algorithms differently: SAC makes a gradient update after every environment step, PPO one pass of updates per 2048 steps. Switch the x-axis to compare both.</p>
+  <div class="top">
+    <div>
+      <div class="btns" style="margin-bottom:10px"><button class="btn" id="xs" aria-pressed="true">Environment steps</button><button class="btn" id="xw" aria-pressed="false">Training time</button></div>
+      <div class="fig"><svg id="c4" aria-label="PPO, SAC and LQR compared"></svg></div>
+      <div class="legend"><span><i></i>PPO</span><span><i class="s"></i>SAC</span><span><i class="d"></i>LQR baseline</span></div>
+    </div>
+    <div class="side"><h3>Mean over our seeds, final evaluation</h3><div class="scroll"><table id="t4"></table></div><p class="small" style="color:inherit;opacity:.85">Training times were measured with up to 7 runs sharing the laptop, so each is slower than a run alone; the brief reports about 6 min per PPO run and 30 min per SAC run on a recent laptop.</p><p class="small" style="color:inherit;opacity:.85" id="pnote"></p></div>
+  </div>
+  <div class="sub">
+    <h2>Assigned variation: lam0, gae_lambda = 0.0</h2>
+    <p class="lede" style="margin:0">Group 8 is assigned variation 1, since group numbers above 7 restart at 1. Seeds 80 and 81, compared with our base runs on the same seeds.</p>
+    <div class="top">
+      <div>
+        <div class="fig"><svg id="c4v" aria-label="PPO base against PPO lam0"></svg></div>
+        <div class="legend"><span><i></i>PPO base, λ = 0.95</span><span><i class="v"></i>PPO lam0, λ = 0</span><span><i class="r"></i>course reference lam0, 6 seeds</span></div>
+      </div>
+      <div class="side"><h3>Seeds 80 and 81</h3><div class="scroll"><table id="t4v"></table></div></div>
+    </div>
+  </div>
+  <div class="sub">
+    <h2>Mechanism: what λ = 0 changes</h2>
+    <p class="lede" style="margin:0">With λ = 0.95, each advantage combines observed rewards over about 1/(1 − γλ) ≈ 17 steps before it relies on the critic. With λ = 0 it uses a single observed reward and the critic's V(x<sub>t+1</sub>) for everything after it. The estimate has lower variance, but every error of the critic enters Â directly, and early in training the critic is inaccurate. The Week 10 deck reports that on the swing-up, in a run where the critic starts inaccurate, the λ = 0 estimator lagged behind until 4.3 × 10<sup>6</sup> transitions.</p>
+    <div class="top">
+      <div>
+        <div class="fig"><svg id="lamsvg" aria-label="Spread and bias of the advantage estimate as lambda changes"></svg></div>
+        <div class="legend"><span>● one rollout's estimate of A<sub>0</sub></span><span><i class="d"></i>true A<sub>0</sub> = +0.3</span><span><i class="k"></i>weight (γλ)<sup>k</sup> on δ<sub>k</sub></span></div>
+      </div>
+      <div class="side">
+        <div class="btns"><button class="btn" id="lplay">Pause</button><button class="btn" id="l0">λ = 0</button><button class="btn" id="l95">λ = 0.95</button><button class="btn" id="l1">λ = 1</button></div>
+        <div class="ctl"><label for="lsl">λ <output id="lslO"></output></label><input id="lsl" type="range" min="0" max="1" step="0.01" value="0"></div>
+        <dl class="read">
+          <dt>bias of the estimate</dt><dd id="lb" class="big"></dd>
+          <dt>spread (std)</dt><dd id="ls"></dd>
+          <dt>steps that carry weight</dt><dd id="lh"></dd>
+        </dl>
+        <p class="small" style="color:inherit;opacity:.85">Illustrative chain, not the arm: 40 steps, γ = 0.95, reward noise with standard deviation 0.6, and a critic that overestimates every state after the first by 1.0. 70 rollouts with the same noise at every λ. Bias and standard deviation are computed exactly.</p>
+      </div>
+    </div>
+  </div>
+  <div class="sub">
+    <h2>Course plots</h2>
+    <p class="lede" style="margin:0" id="figsnote">Figures produced by the course scripts. compare.py plots every PlanarArm run in runs/, including our Homework 1 runs and the ent0 experiment. Its wall-clock plot still contains the 8.4-hour laptop sleep in the SAC runs, which the charts above remove.</p>
+    <div class="qa" id="coursefigs">
+      <figure class="q" style="margin:0"><h3>compare.py --env PlanarArm-v0</h3><img src="comparison_PlanarArm-v0_return_steps.png" alt="compare.py: evaluation return against environment steps"></figure>
+      <figure class="q" style="margin:0"><h3>compare.py --env PlanarArm-v0 --x wall</h3><img src="comparison_PlanarArm-v0_return_wall.png" alt="compare.py: evaluation return against training time"><p class="small">The SAC curves include the laptop sleep, so their training time is overstated by about 30 000 s.</p></figure>
+      <figure class="q" style="margin:0"><h3>watch.py --algo LQR --path</h3><img src="path_LQR.png" alt="Fingertip path of the LQR controller from the hanging start"><p class="small">The LQR controller swings out to the right, reaches z = −0.27 m at step 49, falls back and oscillates below the shoulder. It never approaches the target.</p></figure>
+      <figure class="q" style="margin:0"><h3>watch.py --algo SAC --run …SAC_base_seed80 --path</h3><img src="path_SAC_seed80.png" alt="Fingertip path of SAC seed 80"><p class="small">SAC seed 80 first moves left, away from the target, rises along the left of the obstacle and ends 0.044 m from the target: within the 0.05 m threshold.</p></figure>
+      <figure class="q" style="margin:0"><h3>watch.py --algo SAC --run …SAC_base_seed81 --path</h3><img src="path_SAC_seed81.png" alt="Fingertip path of SAC seed 81"><p class="small" id="sac81cap">SAC seed 81 swings left, then passes below and up the right of the obstacle, reaches the target, but overshoots to the left and ends 0.209 m from it.</p></figure>
+    </div>
+  </div>
+</div></section>
+
+<!-- ================= PART 5 ================= -->
+<section class="band alt head" id="part5"><div class="wrap">
+  <p class="part">5 · Our own experiment: ent0</p>
+  <p class="lede" style="margin:0">The four elements the oral check asks for: the change, the prediction with its reasoning, the result on two seeds, and the explanation. The brief's question for this setting: does exploration explain the seeds that stop part-way?</p>
+  <div class="report">
+    <div class="rrow"><h3>Change</h3><div><p>The entropy coefficient <code>ent_coef</code> from 0.01 to <b>0.0</b>, all else unchanged: PPO, seeds 80 and 81, 500 000 steps, experiment name <code>ent0</code>. We chose a PPO setting because one PPO run takes about 35 minutes on our laptop, against more than an hour for SAC.</p><pre style="margin:10px 0 0">python train.py --algo PPO --seed 80 --steps 500000 --eval-every 25000 --variation ent0 --set ent_coef=0.0</pre></div></div>
+    <div class="rrow"><h3>Prediction</h3><div><blockquote>The entropy bonus rewards the policy for keeping the spread σ of its Gaussian wide, so that it keeps trying varied torques; it adds no noise itself. With ent_coef = 0 that reward is gone, so we expect σ to shrink faster and to end smaller than in the base run on the same seed. Exploration does not stop, because σ stays positive, but it narrows sooner. We therefore expect the policy to settle earlier on the first behaviour that works reasonably well: learning is slower, the final return is lower than in the base runs, and seeds are more likely to stop part-way, at the 0.278 m plateau where 7 of the 10 course reference seeds end.</blockquote><p class="small">Our draft, written before the runs started: "The entropy coefficient will randomize more steps, as you use Gaussian noise to guide yourself! So making it zero reduces the exploration to 0, or maybe it is extending the time for it to find an optimum." Refined while the runs were in progress, without using their results; the direction is the draft's. The record is in output/week11/part5_experiment/prediction.md.</p></div></div>
+    <div class="rrow"><h3>Result</h3><div><div class="fig" style="min-height:320px"><svg id="c5" aria-label="PPO ent0 against PPO base on seeds 80 and 81"></svg></div><div class="legend"><span><i></i>PPO base, ent_coef 0.01</span><span><i class="e"></i>PPO ent0, ent_coef 0.0</span><span><i class="r"></i>course reference base, 10 seeds</span></div><div class="scroll" style="margin-top:10px"><table id="t5"></table></div><p class="small">σ is the policy's final spread per action dimension, averaged over the two joints and read from final.pt; it starts at 0.61.</p></div></div>
+    <div class="rrow"><h3>Explanation</h3><div id="e5">
+      <p><b>The spread narrowed, as predicted.</b> Without the entropy bonus the final σ was 0.16 and 0.14 on seeds 80 and 81, against 0.23 and 0.25 in the base runs: about 30 to 45% smaller. Exploration did not stop, since σ stayed well above zero, but the policy sampled a narrower range of torques.</p>
+      <p style="margin-top:10px"><b>The return ended lower on both seeds, as predicted.</b> Seed 80: −89.8 against −81.4, with both runs on the 0.28 m plateau. Seed 81: −122.0 against −45.0. Seed 81 is the clearest evidence. Its base run was level near −125 at 200 000 steps and kept improving until it reached the target (0.014 m). The ent0 run levelled off near −125 by 150 000 steps and stayed there, ending 0.53 m from the target with the fingertip inside the obstacle for 170 of the 200 steps; the reward ignores the obstacle, so nothing penalised this. With a narrower σ the policy rarely sampled the torques that would have led it off that plateau.</p>
+      <p style="margin-top:10px"><b>"Slower learning" held only in part.</b> On seed 80, ent0 improved faster at first, −108 against −132 at 100 000 steps, before settling on the same plateau. This fits a narrower policy that commits earlier to the first behaviour that works: quicker early progress, fewer later improvements.</p>
+      <p style="margin-top:10px"><b>Answer to the brief's question.</b> Exploration explains part of the stopping: removing the bonus made one seed stop much earlier and further from the target. It does not explain all of it, because base seeds 80 and 82 also stopped at 0.278 m with the bonus in place. <b>Caveat:</b> two seeds only, and the spread between base seeds (−45 to −85) is as large as the effect on seed 80.</p>
+    </div></div>
+  </div>
+  <div class="sub">
+    <h2>Theory behind the prediction</h2>
+    <div class="facts f3">
+      <div class="fact"><h3>Where exploration comes from</h3><p>PPO explores by sampling every action from its Gaussian policy, so the exploration is set by the spread σ. σ is a learned parameter per joint, stored as log σ; it starts at e<sup>−0.5</sup> ≈ 0.61 and is always positive.</p></div>
+      <div class="fact"><h3>What the entropy term does</h3><p>The loss subtracts 0.01 × the policy's entropy. Because the entropy is ln σ + constant, this is a constant push of 0.01 per minibatch on each log σ towards a wider spread. It adds no noise; it only counteracts the actor's tendency to narrow σ. In our base runs σ still fell from 0.61 to 0.23–0.34 with the push in place.</p></div>
+      <div class="fact"><h3>Why "entropy"</h3><p>Entropy H(π(·|x)) = −E<sub>u∼π</sub>[log π(u|x)] is Shannon's measure of how unpredictable a random choice is, named after the entropy of thermodynamics. For a Gaussian it is ln σ + 1.42 per dimension: 0.92 at σ = 0.61, 0.03 at σ = 0.25, −0.88 at σ = 0.1. A bonus on entropy is a reward for staying unpredictable.</p></div>
+      <div class="fact wide"><h3>What the result can show</h3><p>Two measurable claims follow from the prediction. First, the final σ of ent0 is smaller than that of the base run on the same seed. Second, the return of ent0 rises more slowly and ends lower, with seeds stopping at 0.278 m. If σ falls but the return does not drop, the entropy bonus was not what kept the base runs exploring. If the return rises instead, the bonus mostly added noise that cost precision near the target.</p></div>
+    </div>
+  </div>
+  <div class="sub">
+  <h2>Appendix: the options the brief offered</h2>
+  <p class="lede" style="margin:0">The seven settings the brief proposed, with what each changes, an animation of the mechanism, and the expected benefit and cost from theory. We selected ent_coef = 0.0.</p>
+  <div class="opts">
+    <div class="optlist" id="optlist"></div>
+    <div>
+      <div class="ofig"><svg id="osvg" aria-label="Animated explanation of the selected option"></svg></div>
+      <p class="small" id="ocap" style="margin:8px 0 0"></p>
+      <div class="facts">
+        <div class="fact wide"><h3>What it changes</h3><p id="oc"></p></div>
+        <div class="fact"><h3>Possible benefit</h3><p id="oh"></p></div>
+        <div class="fact"><h3>Possible cost</h3><p id="ou"></p></div>
+        <div class="fact"><h3>What to examine in the results</h3><p id="ol"></p></div>
+        <div class="fact"><h3>Run time and theory</h3><p id="ot"></p></div>
+      </div>
+      <pre id="ocmd"></pre>
+    </div>
+  </div>
+  </div>
+</div></section>
+
+<!-- ================= PART 6 ================= -->
+<section class="band head" id="part6"><div class="wrap">
+  <p class="part">6 · Pre-session questions</p>
+  <p class="lede" style="margin:0">Prepared answers to the questions asked at the start of the session, with our own runs on screen. Figures and numbers are read from the run data.</p>
+  <div class="qa">
+    <div class="q"><h3><span>1</span>PPO and SAC against environment steps: which was ahead at the end of the budget?</h3><div class="qfig"><svg id="q1svg" aria-label="PPO and SAC against environment steps"></svg></div><p class="ans" id="q1a"></p></div>
+    <div class="q"><h3><span>2</span>What wall-clock time did each take on the laptop?</h3><div class="bars" id="q2bars"></div><p class="ans" id="q2a"></p></div>
+    <div class="q"><h3><span>3</span>Open the GAE loop. What does it reduce to at λ = 0 and at λ = 1?</h3>
+      <pre style="margin:0">advantages[t] = delta_t[t] + gamma * lam * (1 - episode_over[t]) * next_advantage</pre>
+      <div id="q3w"></div>
+      <p class="ans">λ = 0 kills the second term: A<sub>t</sub> = δ<sub>t</sub> = r<sub>t</sub> + γV(x<sub>t+1</sub>) − V(x<sub>t</sub>), the one-step TD error. λ = 1 gives A<sub>t</sub> = Σ<sub>k</sub> γ<sup>k</sup>δ<sub>t+k</sub>. The V terms cancel in pairs, leaving r<sub>t</sub> + γr<sub>t+1</sub> + … − V(x<sub>t</sub>): the discounted return to the end of the episode minus the baseline, plus γ<sup>n</sup>V(x') when the episode ended on a time limit. That is REINFORCE with a baseline. Two of the tests check exactly these cases.</p>
+      <p class="small" id="q3c"></p></div>
+    <div class="q"><h3><span>4</span>Open the clip. What does it do to a ratio of 1.5 with a positive advantage?</h3><div class="qfig" style="height:200px"><svg id="q4svg" aria-label="Clipped objective at ratio 1.5"></svg></div><p class="ans" id="q4a"></p></div>
+    <div class="q"><h3><span>5</span>Show the LQR path on the arm. Where does it go wrong?</h3><img src="path_LQR.png" alt="LQR fingertip path"><p class="ans">LQR is designed by linearising the arm at the target, upright. From the hanging start that model is far off, and the torque limits are too small to lift the arm straight to the target. The fingertip swings out to the right, to its highest point z = −0.27 m at step 49, still below the shoulder, then falls back and keeps swinging with less height each time. It never gets near the obstacle or the target, and ends almost hanging: evaluation return −279, final distance 1.59 m.</p></div>
+    <div class="q"><h3><span>6</span>What did our assigned variation change?</h3><div class="scroll"><table id="q6t"></table></div><p class="ans" id="q6a"></p></div>
+    <div class="q" style="grid-column:1/-1"><h3><span>7</span>Our own experiment: prediction, result, and why they agree or differ</h3><p class="ans" id="q7a"></p></div>
+  </div>
+</div></section>
+
+<!-- ================= PART 7 ================= -->
+<section class="band alt head" id="part7"><div class="wrap">
+  <p class="part">7 · Visual comparison: the arm under LQR, PPO and SAC</p>
+  <p class="lede" style="margin:0">This is the arm's version of the pendulum and cart-pole swing-ups from the lectures. A two-link arm in a vertical plane starts hanging straight down; its target at (0.35, 0.6) m lies above the shoulder, beyond a circular obstacle region. The motors give at most 6 N·m at the shoulder and 5 N·m at the elbow, while holding the stretched arm horizontal takes 9.8 N·m at the shoulder, so the arm cannot be lifted straight up: it has to swing away first and build momentum. An LQR controller linearised at the target fails from the hanging start: it swings out to the right, reaches z ≈ −0.27 m and falls back (evaluation return about −279). That is the case for learning a controller, and the panels show what PPO and SAC learned.</p>
+
+  <div class="v7bar v7stick">
+    <div class="btns"><button class="btn" id="v7play">Play</button><button class="btn" id="v7s1" aria-pressed="true" aria-label="Real-time speed">1×</button><button class="btn" id="v7s05" aria-pressed="false" aria-label="Half speed">0.5×</button></div>
+    <div class="v7scrub"><input id="v7time" type="range" min="0" max="200" step="1" value="0" aria-label="Time in the episode"><output id="v7timeO">0.00 s</output></div>
+  </div>
+  <div class="v7grid th" id="v7theatre">
+    <div class="v7p" id="v7pL" style="--c:var(--mute)"></div>
+    <div class="v7p" id="v7pP" style="--c:var(--act)"></div>
+    <div class="v7p" id="v7pS" style="--c:var(--sac)"></div>
+  </div>
+  <div class="legend"><span>◎ target; the ring has the 0.05 m radius that counts as reached</span><span><i class="g" style="border-radius:50%;width:12px"></i>obstacle: no collision, not in the reward</span><span><i class="d"></i>limit of reach, 1.0 m from the shoulder</span><span>dark link: upper arm · coloured link: forearm, with the fingertip's trail</span></div>
+  <p class="small" id="v7thnote" style="margin:8px 0 0">Each panel replays one evaluation episode on the same clock: 200 steps at 50 Hz (4 s) from the hanging start, with the policy's mean action and no exploration noise. Its return can differ by a few points from the 20-episode averages in Parts 2 to 5. u₁ and u₂ are the joint torques as a fraction of their limits, from −1 to +1.</p>
+
+  <div class="sub">
+    <h2>Training progression</h2>
+    <p class="lede" style="margin:0">The same episode, replayed with the policy as it was at successive points in training: PPO seed 81 every 25 000 environment steps up to 500 000, and SAC seed 80 every 10 000 up to 200 000. The snapshots come from re-runs of these two seeds with checkpoints saved; both re-runs reproduced the reported runs exactly, with identical evaluation returns at every evaluation point. Move the slider or play the training; the faint lines are the fingertip paths of earlier snapshots.</p>
+    <div class="v7grid two prog" id="v7prog">
+      <div class="v7p" id="v7gP" style="--c:var(--act)"></div>
+      <div class="v7p" id="v7gS" style="--c:var(--sac)"></div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h2>Step by step: how PPO and SAC learn</h2>
+    <p class="lede" style="margin:0">Both agents sit in the same outer loop: choose a torque, step the arm, receive the transition (x, u, r, x′). They differ in what they do with it. The two loops below follow <code>models/ppo.py</code> and <code>models/sac.py</code> with their default settings and run on one shared clock of environment steps. PPO collects 2 048 steps and then makes all its updates in one burst; SAC makes one update after every step.</p>
+    <div id="v7loops">
+      <div class="v7bar">
+        <div class="btns"><button class="btn" id="v7lplay">Play</button><button class="btn" id="v7lfast" aria-pressed="true">Fast</button><button class="btn" id="v7lstep" aria-pressed="false">Step by step</button><button class="btn" id="v7lj1">Go to SAC's first update</button><button class="btn" id="v7lj2">Go to PPO's first update</button></div>
+        <div class="v7scrub"><input id="v7lclk" type="range" min="0" max="6144" step="1" value="0" aria-label="Environment steps on the shared clock"><output id="v7lclkO">step 0</output></div>
+      </div>
+      <div class="v7clock"><svg id="v7clk" role="img" aria-label="Shared clock of 6144 environment steps: PPO collects for 2048 steps and then makes 320 updates at once; SAC makes one update per step from step 1000"></svg></div>
+      <div class="legend"><span><i class="b"></i>PPO collecting</span><span><i class="k"></i>PPO: 320 gradient updates on that batch</span><span><i class="g" style="width:16px;opacity:.5"></i>SAC: random actions, no updates</span><span><i class="k" style="width:16px;background:var(--sac)"></i>SAC: one update per step</span></div>
+      <div class="v7grid two">
+        <div class="v7p" id="v7lP" style="--c:var(--act)">
+          <div class="v7ph"><h3>PPO: collect a batch, then update</h3></div>
+          <p class="v7badge on" data-k="badge">collecting</p>
+          <div class="v7mem"><svg data-k="svg" role="img" aria-label="PPO's rollout: it fills over 2048 steps, is passed over 10 times, and is then emptied"></svg></div>
+          <ol class="v7st" data-k="st">
+            <li><b>Act</b><span>sample u ~ π(·|x) from the current policy and step the arm</span></li>
+            <li><b>Store</b><span>append (x, u, r, x′) to the rollout, until it holds n_steps = 2 048 transitions</span></li>
+            <li><b>GAE</b><span>with the critic, compute the advantage Â and the critic's target for each of the 2 048 steps</span></li>
+            <li><b>Update</b><span>n_epochs = 10 passes over the batch, each in 32 shuffled minibatches of 64; one Adam step per minibatch on clipped actor loss + 0.5 · critic loss − 0.01 · entropy</span></li>
+            <li><b>Discard</b><span>empty the rollout; the next batch is collected with the updated policy</span></li>
+          </ol>
+          <dl class="v7r"><dt>environment steps</dt><dd data-k="n">–</dd><dt>gradient updates</dt><dd data-k="g">–</dd><dt>uses of each transition</dt><dd data-k="u">–</dd></dl>
+          <p class="small" style="margin:0">Every transition is in exactly one minibatch per pass, so it is used exactly 10 times and then discarded.</p>
+        </div>
+        <div class="v7p" id="v7lS" style="--c:var(--sac)">
+          <div class="v7ph"><h3>SAC: update after every step</h3></div>
+          <p class="v7badge on" data-k="badge">random actions</p>
+          <div class="v7mem"><svg data-k="svg" role="img" aria-label="SAC's replay buffer: it keeps every transition, and each update draws 128 of them at random"></svg></div>
+          <ol class="v7st" data-k="st">
+            <li><b>Act</b><span>sample u ~ π(·|x) and step the arm; for the first start_steps = 1 000 steps the action is uniformly random</span></li>
+            <li><b>Store</b><span>add (x, u, r, x′, d) to the replay buffer of 100 000 slots; once full, the oldest transition is overwritten</span></li>
+            <li><b>Sample</b><span>draw a minibatch of 128 transitions uniformly from the whole buffer</span></li>
+            <li><b>Critics</b><span>one Adam step on both Q-networks towards y = r + γ(1 − d)(min Q′(x′, u′) − η log π(u′|x′))</span></li>
+            <li><b>Actor</b><span>one Adam step on E[ η log π(u|x) − min Q(x, u) ], with u reparameterised</span></li>
+            <li><b>Entropy weight</b><span>one Adam step on η, so that the policy's entropy stays near its target of −2</span></li>
+            <li><b>Target critics</b><span>soft update Q′ ← τQ + (1 − τ)Q′ with τ = 0.005</span></li>
+          </ol>
+          <dl class="v7r"><dt>environment steps</dt><dd data-k="n">–</dd><dt>gradient updates</dt><dd data-k="g">–</dd><dt>draws per stored transition so far</dt><dd data-k="u">–</dd></dl>
+          <p class="small" style="margin:0">Once the buffer is full, a transition stays for 100 000 steps and each step draws 128 of the 100 000, so it is replayed about 128 times on average. One update counts the critic, actor and η steps made on one minibatch.</p>
+        </div>
+      </div>
+    </div>
+    <div class="scroll" style="margin-top:16px"><table class="v7tab">
+      <thead><tr><th>Over a full run</th><th style="text-align:left">PPO, 500 000 steps</th><th style="text-align:left">SAC, 200 000 steps</th></tr></thead>
+      <tbody>
+        <tr><td>Rhythm</td><td style="text-align:left">320 updates after every 2 048 steps</td><td style="text-align:left">1 update after every step, from step 1 000</td></tr>
+        <tr><td>Gradient updates</td><td style="text-align:left">244 batches × 320 = 78 080</td><td style="text-align:left">199 001</td></tr>
+        <tr><td>Transitions per update</td><td style="text-align:left">64</td><td style="text-align:left">128</td></tr>
+        <tr><td>Uses of a transition</td><td style="text-align:left">exactly 10</td><td style="text-align:left">about 128 once the buffer is full; 127 on average over the run</td></tr>
+        <tr><td>Memory</td><td style="text-align:left">the last 2 048 steps at most, emptied after each update</td><td style="text-align:left">the last 100 000 steps</td></tr>
+        <tr><td>Networks</td><td style="text-align:left">actor and critic, two layers of 64 units each</td><td style="text-align:left">actor and two critics, two layers of 256 units each, plus two target critics</td></tr>
+      </tbody></table></div>
+    <div class="howto"><h3>Consequence in our runs</h3><p id="v7cons">Per environment step SAC took about 8 times as long as PPO on our laptop, because it updates on 128 replayed transitions after every step. In exchange it learned more from each step: at 200 000 environment steps SAC averaged −52.7 over 2 seeds, against −139.1 for PPO over 3 seeds.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={rho:1.35,A:1,eps:0.2};
+const clip=(r,e)=>Math.min(Math.max(r,1-e),1+e);
+const obj=(r,A,e)=>Math.min(r*A,clip(r,e)*A);
+const grad=(r,A,e)=>(r*A<=clip(r,e)*A+1e-12)?A:0;
+const f=(x,d=3)=>(Math.abs(x)<5e-4?0:x).toFixed(d);
+const sg=x=>(x>0?'+':'')+x.toFixed(2);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function niceStep(y){for(const s of [0.05,0.1,0.2,0.25,0.5,1,2])if(y/s<=3)return s;return 2}
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(2*Math.PI*rnd());
+
+/* ---------- toy: one batch, two learners ---------- */
+const SG=0.8,BEST=1.2,LR=0.2,K=30,NB=7,OFF=[-1.8,-1.1,-0.6,-0.2,0.2,0.6,1.1,1.8];
+const T={};
+const ratio=(L,u)=>Math.exp(((u-L.mu0)**2-(u-L.mu)**2)/(2*SG*SG));
+function fill(L){L.mu0=L.mu;L.u=OFF.map(o=>L.mu0+o);const r=L.u.map(u=>-((u-BEST)**2));const m=r.reduce((a,b)=>a+b)/r.length;const sd=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/r.length);L.A=r.map(x=>(x-m)/sd)}
+function reset(){T.b=1;T.k=0;T.c={mu:0};T.n={mu:0};fill(T.c);fill(T.n);T.jump=0;stop();toy()}
+function stepL(L,useClip){let g=0;L.u.forEach((u,i)=>{const r=ratio(L,u),A=L.A[i];if(!useClip||r*A<=clip(r,S.eps)*A+1e-12)g+=A*r*(u-L.mu)/(SG*SG)});L.mu+=LR*g/L.u.length}
+function tick(){
+  if(T.k>=K){if(T.b>=NB){stop();return}if(T.b===1)T.jump=Math.max(...T.n.u.map(u=>ratio(T.n,u)));T.b++;T.k=0;fill(T.c);fill(T.n)}
+  stepL(T.c,true);stepL(T.n,false);T.k++;toy();if(T.k>=K&&T.b>=NB)stop();
+}
+let timer=null;
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+$('play').addEventListener('click',()=>{if(timer){stop();return}if(T.k>=K&&T.b>=NB)reset();$('play').textContent='Pause';timer=setInterval(tick,90)});
+$('step').addEventListener('click',()=>{stop();if(!(T.k>=K&&T.b>=NB))tick()});
+$('reset').addEventListener('click',reset);
+const dens=(x,mu)=>Math.exp(-((x-mu)**2)/(2*SG*SG))/(SG*Math.sqrt(2*Math.PI));
+function toy(){
+  const svg=$('toy'),W=svg.clientWidth,H=svg.clientHeight;
+  $('eps2O').textContent=S.eps.toFixed(2);
+  if(W&&H){
+    const m={l:16,r:16,t:16,b:34},x0=-2.4,x1=3.6,yM=0.7;
+    const sx=x=>m.l+(x-x0)/(x1-x0)*(W-m.l-m.r),sy=y=>m.t+(yM-y)/yM*(H-m.t-m.b);
+    const curve=fn=>{let p=[];for(let i=0;i<=160;i++){const x=x0+i/160*(x1-x0);p.push(sx(x).toFixed(1)+','+sy(fn(x)).toFixed(1))}return p.join(' ')};
+    let o=`<polyline points="${curve(x=>Math.max(0,0.66-0.045*(x-BEST)**2))}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="1 4" stroke-linecap="round"/>`;
+    o+=`<line x1="${sx(BEST)}" x2="${sx(BEST)}" y1="${sy(0.66)}" y2="${sy(0)}" stroke="var(--mute)" stroke-dasharray="1 4"/><text x="${sx(BEST)}" y="${sy(0.66)-6}" text-anchor="middle" style="fill:var(--mute)">best action 1.2</text>`;
+    o+=`<polygon points="${sx(x0)},${sy(0)} ${curve(x=>dens(x,T.c.mu0))} ${sx(x1)},${sy(0)}" fill="var(--mint)"/>`;
+    o+=`<polyline points="${curve(x=>dens(x,T.n.mu))}" fill="none" stroke="var(--mute)" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+    o+=`<polyline points="${curve(x=>dens(x,T.c.mu))}" fill="none" stroke="var(--act)" stroke-width="3.5"/>`;
+    o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--ink)"/>`;
+    (W<520?[-2,0,2]:[-2,-1,0,1,2,3]).forEach(t=>{o+=`<text x="${sx(t)}" y="${H-m.b+18}" text-anchor="middle">${t}</text>`});
+    o+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">action u</text>`;
+    T.c.u.forEach((u,i)=>{const A=T.c.A[i],R=4+2.5*Math.abs(A);o+=`<circle cx="${sx(u)}" cy="${sy(0)-R-2}" r="${R}" fill="${A>0?'var(--act)':'var(--bg)'}" stroke="var(--act)" stroke-width="2"/>`});
+    svg.innerHTML=o;
+  }
+  $('ty1').textContent=`${T.b} of ${NB} · ${T.k} of ${K}`;
+  $('ty2').textContent=T.c.mu.toFixed(2);$('ty3').textContent=T.n.mu.toFixed(2);
+  const rmax=Math.max(...T.n.u.map(u=>ratio(T.n,u)));$('ty4').textContent=rmax.toFixed(1)+'×';
+  let flat=0;
+  $('chips').innerHTML=T.c.u.map((u,i)=>{const r=ratio(T.c,u),A=T.c.A[i],fl=T.k>0&&grad(r,A,S.eps)===0;if(fl)flat++;return`<div class="chip${fl?' flat':''}"><b>u ${u.toFixed(2)}</b>Â ${sg(A)}<br>ρ ${r.toFixed(2)}<br>${T.k===0?'–':fl?'clipped':'active'}</div>`}).join('');
+  let s;
+  if(T.k===0)s="Press Play to run the update. Both learners start at the data-collecting policy, μ = 0. Filled markers are actions with a positive advantage.";
+  else if(T.b===1&&T.k<K)s=`Step ${T.k}: ${flat} of 8 samples have left the clip range and no longer contribute to the clipped gradient. Without the clip, the largest importance weight has grown to ${rmax.toFixed(1)}×.`;
+  else if(T.b===1)s=`End of batch 1. The clipped learner moved from 0 to ${T.c.mu.toFixed(2)}, a bounded step. The unclipped learner moved to ${T.n.mu.toFixed(2)}, beyond the optimum, driven by a single sample with ${rmax.toFixed(0)}× weight. Continue to collect new batches with the updated policy.`;
+  else if(T.k>=K&&T.b>=NB)s=`Final: the clipped learner reached μ = ${T.c.mu.toFixed(2)} in ${NB} bounded updates, each on fresh data. The unclipped overshoot is recoverable here because the policy has one parameter. In a neural policy, an update dominated by one sample with ${(T.jump||0).toFixed(0)}× weight can degrade the policy, and the next batch is then collected with the degraded policy.`;
+  else s=`Batch ${T.b}: the data is now collected by the policy the clipped learner reached in the previous batch, so every ratio restarts at 1.`;
+  $('story').textContent=s;
+}
+$('eps2').addEventListener('input',ev=>{S.eps=+ev.target.value;$('eps').value=S.eps;update();toy()});
+
+/* ---------- zoom: one sample ---------- */
+function plot(svg,A,e,rho,mini){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const m=mini?{l:6,r:6,t:6,b:6}:{l:46,r:18,t:18,b:40};
+  const x1=2.2,ym=2.35*Math.max(Math.abs(A),0.25);
+  const sx=r=>m.l+r/x1*(W-m.l-m.r),sy=y=>m.t+(ym-y)/(2*ym)*(H-m.t-m.b);
+  let o=`<rect x="${sx(1-e)}" y="${m.t}" width="${sx(1+e)-sx(1-e)}" height="${H-m.t-m.b}" fill="var(--mint)"/>`;
+  o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--line)" stroke-width="1.5"/>`;
+  o+=`<line x1="${sx(1)}" x2="${sx(1)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--mute)" stroke-dasharray="2 4"/>`;
+  if(!mini){
+    const st=niceStep(ym);
+    for(let y=-Math.floor(ym/st)*st;y<=ym+1e-9;y+=st){const Y=sy(y);o+=`<line x1="${m.l-4}" x2="${m.l}" y1="${Y}" y2="${Y}" stroke="var(--mute)"/><text x="${m.l-8}" y="${Y+4}" text-anchor="end">${+y.toFixed(2)}</text>`}
+    (W<520?[0,1,2]:[0,0.5,1,1.5,2]).forEach(t=>{o+=`<text x="${sx(t)}" y="${H-m.b+18}" text-anchor="middle">${t}</text>`});
+    o+=`<text x="${sx(1-e)}" y="${m.t+16}" text-anchor="middle" style="font-weight:600">1−ε</text><text x="${sx(1+e)}" y="${m.t+16}" text-anchor="middle" style="font-weight:600">1+ε</text>`;
+    o+=`<text x="${W-m.r}" y="${H-6}" text-anchor="end">ratio ρ</text><text x="${sx(1)+6}" y="${H-m.b-8}">ρ = 1, unchanged</text>`;
+  }
+  o+=`<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(x1)}" y2="${sy(x1*A)}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/>`;
+  const N=240;let runs=[],cur=null;
+  for(let i=0;i<=N;i++){const r=i/N*x1,g=grad(r,A,e)!==0;const p=`${sx(r).toFixed(1)},${sy(obj(r,A,e)).toFixed(1)}`;
+    if(!cur||cur.g!==g){if(cur)cur.pts.push(p);cur={g,pts:[]};runs.push(cur)}cur.pts.push(p)}
+  runs.forEach(u=>{o+=`<polyline points="${u.pts.join(' ')}" fill="none" stroke="${u.g&&A!==0?'var(--act)':'var(--mute)'}" stroke-width="${mini?3:4}" stroke-linejoin="round" stroke-linecap="round"/>`});
+  if(rho!=null){const yo=obj(rho,A,e),yu=rho*A,X=sx(rho);
+    if(Math.abs(yo-yu)>1e-9)o+=`<line x1="${X}" x2="${X}" y1="${sy(yu)}" y2="${sy(yo)}" stroke="var(--mute)" stroke-width="1.5"/><circle cx="${X}" cy="${sy(yu)}" r="${mini?3:5}" fill="var(--bg)" stroke="var(--mute)" stroke-width="2"/>`;
+    o+=`<circle cx="${X}" cy="${sy(yo)}" r="${mini?5:8}" fill="var(--act)" stroke="var(--bg)" stroke-width="2"/>`;}
+  if(!mini){const lx=2.05;o+=`<text x="${sx(lx)}" y="${sy(lx*A)+(A>=0?-10:18)}" text-anchor="end" style="fill:var(--mute)">ρÂ</text>`}
+  svg.innerHTML=o;
+}
+function verdict(r,A,e){
+  if(Math.abs(A)<1e-9)return"Â = 0: the sample carries no learning signal.";
+  const lo=r<1-e,hi=r>1+e;
+  if(A>0){if(hi)return`Â > 0 and ρ > 1 + ε: the action is already ${r.toFixed(2)} times as likely as under π_old. The objective is flat here, so the sample contributes no gradient.`;
+    if(lo)return"Â > 0 and ρ < 1 − ε: a good action has become less likely. The minimum selects the unclipped term, so the full gradient restores its probability.";
+    return"Â > 0 within the clip range: the gradient, Â, increases the probability of the action.";}
+  if(lo)return`Â < 0 and ρ < 1 − ε: the action is already reduced to ${r.toFixed(2)} of its former probability. The objective is flat here; no further gradient.`;
+  if(hi)return"Â < 0 and ρ > 1 + ε: a poor action has become more likely. The minimum selects the unclipped term, so the full penalty applies.";
+  return"Â < 0 within the clip range: the gradient decreases the probability of the action.";
+}
+function update(){
+  const {rho,A,eps}=S;
+  $('rhoO').textContent=rho.toFixed(2);$('advO').textContent=sg(A);$('epsO').textContent=eps.toFixed(2);
+  const u=rho*A,c=clip(rho,eps)*A,mn=Math.min(u,c);
+  $('r1').textContent=f(u);$('r2').textContent=f(c);$('r3').textContent=f(mn);$('r4').textContent=f(grad(rho,A,eps),2);$('r5').textContent=f(-mn);
+  $('verdict').textContent=verdict(rho,A,eps);
+  plot($('main'),A,eps,rho,false);batchDraw();
+}
+['rho','adv','eps'].forEach(id=>$(id).addEventListener('input',ev=>{S[id==='adv'?'A':id]=+ev.target.value;if(id==='eps'){$('eps2').value=S.eps;toy()}update()}));
+const fig=$('fig');
+function drag(ev){if(ev.type!=='pointerdown'&&!(ev.buttons&1))return;const b=fig.getBoundingClientRect();const r=(ev.clientX-b.left-46)/(b.width-64)*2.2;
+  S.rho=Math.round(Math.min(2.2,Math.max(0.02,r))*100)/100;$('rho').value=S.rho;update()}
+fig.addEventListener('pointerdown',ev=>{fig.setPointerCapture(ev.pointerId);drag(ev)});fig.addEventListener('pointermove',drag);
+const CASES=[
+  {A:1,rho:1.45,t:"Â > 0, ρ > 1+ε",d:"Good action beyond the clip range: zero gradient.",tag:"clipped"},
+  {A:1,rho:0.55,t:"Â > 0, ρ < 1−ε",d:"Good action made less likely: the full gradient restores it.",tag:"unclipped"},
+  {A:-1,rho:0.55,t:"Â < 0, ρ < 1−ε",d:"Poor action beyond the clip range: zero gradient.",tag:"clipped"},
+  {A:-1,rho:1.45,t:"Â < 0, ρ > 1+ε",d:"Poor action made more likely: the full penalty applies.",tag:"unclipped"}];
+$('cases').innerHTML=CASES.map((c,i)=>`<button class="case" data-i="${i}"><div class="mini"><svg></svg></div><div><h3>${c.t}</h3><p>${c.d}</p><span class="tag">${c.tag}</span></div></button>`).join('');
+$('cases').addEventListener('click',ev=>{const b=ev.target.closest('.case');if(!b)return;const c=CASES[+b.dataset.i];S.A=c.A;S.rho=c.rho;$('adv').value=c.A;$('rho').value=c.rho;update();fig.scrollIntoView({behavior:'smooth',block:'center'})});
+function minis(){document.querySelectorAll('.case').forEach((b,i)=>{const c=CASES[i];plot(b.querySelector('svg'),c.A,0.2,c.rho,true)})}
+
+/* ---------- batch check ---------- */
+let B=[];
+function newBatch(){B=Array.from({length:8},()=>({r:+Math.exp(0.28*gauss()).toFixed(2),A:+gauss().toFixed(2)}))}
+function batchDraw(){
+  const e=S.eps;let sum=0;
+  $('rows').innerHTML=B.map((b,i)=>{const u=b.r*b.A,c=clip(b.r,e)*b.A,mn=Math.min(u,c);sum+=mn;const flat=grad(b.r,b.A,e)===0;
+    return`<tr class="${flat?'flat':''}"><td>${i+1}</td><td>${b.r.toFixed(2)}</td><td>${b.A.toFixed(2)}</td><td>${f(u)}</td><td>${f(c)}</td><td class="m">${f(mn)}</td></tr>`}).join('');
+  const mean=sum/B.length;$('mean').textContent=f(mean,4);$('loss').textContent=f(-mean,4);
+  $('code').textContent=`ratio = torch.tensor([${B.map(b=>b.r.toFixed(2)).join(', ')}])\nadvantages = torch.tensor([${B.map(b=>b.A.toFixed(2)).join(', ')}])\nclipped_actor_loss(ratio, advantages, ${e.toFixed(2)})\n# expected: ${f(-mean,4)}`;
+}
+$('again').addEventListener('click',()=>{newBatch();batchDraw()});
+
+/* ---------- GAE ---------- */
+const G={r:[0,0,1,0,0,-0.5,0,1],V:[0.6,0.7,0.9,0.3,0.4,0.5,0.1,0.6],Vn:[0.7,0.9,0.3,0.2,0.5,0.1,0.6,0.5],term:[0,0,0,0,0,0,0,1],over:[0,0,0,1,0,0,0,1],gam:0.99,lam:0.95,sel:2,shown:0};
+const N8=8;let gtimer=null;
+function gaeWith(gam,lam){const d=G.r.map((r,t)=>r+gam*G.Vn[t]*(1-G.term[t])-G.V[t]);const A=new Array(N8).fill(0);let next=0;
+  for(let t=N8-1;t>=0;t--){A[t]=d[t]+gam*lam*(1-G.over[t])*next;next=A[t]}return{d,A}}
+const gae=()=>gaeWith(G.gam,G.lam);
+function gdraw(){
+  const {d,A}=gae(),svg=$('gae'),W=svg.clientWidth,H=svg.clientHeight;
+  $('gamO').textContent=G.gam.toFixed(2);$('lamO').textContent=G.lam.toFixed(2);
+  const vis=t=>t>=G.shown;
+  if(W&&H){
+    const m={l:44,r:12,t:30,b:30},ym=Math.max(...d.map(Math.abs),...A.map(Math.abs))*1.1;
+    const cw=(W-m.l-m.r)/N8,sy=y=>m.t+(ym-y)/(2*ym)*(H-m.t-m.b),bw=Math.min(22,cw*0.3);
+    let o=`<rect x="${m.l+G.sel*cw}" y="${m.t-6}" width="${cw}" height="${H-m.t-m.b+6}" fill="var(--mint)"/>`;
+    const st=niceStep(ym);for(let y=-Math.floor(ym/st)*st;y<=ym+1e-9;y+=st){o+=`<text x="${m.l-8}" y="${sy(y)+4}" text-anchor="end">${+y.toFixed(2)}</text>`}
+    o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(0)}" y2="${sy(0)}" stroke="var(--ink)"/>`;
+    for(let t=0;t<N8;t++){const cx=m.l+(t+0.5)*cw;
+      o+=`<rect x="${cx-bw-1}" y="${Math.min(sy(0),sy(d[t]))}" width="${bw}" height="${Math.abs(sy(d[t])-sy(0))}" fill="var(--mute)"/>`;
+      if(vis(t))o+=`<rect x="${cx+1}" y="${Math.min(sy(0),sy(A[t]))}" width="${bw}" height="${Math.abs(sy(A[t])-sy(0))}" fill="var(--act)"/>`;
+      o+=`<text x="${cx}" y="${H-10}" text-anchor="middle">t=${t}</text>`;
+      if(G.over[t]){const x=m.l+(t+1)*cw;o+=`<line x1="${x}" x2="${x}" y1="${m.t-6}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/><text x="${x-4}" y="${m.t-12}" text-anchor="end">${G.term[t]?'terminal':'time limit'}</text>`}}
+    svg.innerHTML=o;
+  }
+  const t=G.sel,k=G.gam*G.lam;
+  let s=`δ<sub>${t}</sub> = ${f(G.r[t],2)} + ${G.term[t]?'0 (terminal)':G.gam.toFixed(2)+'·'+f(G.Vn[t],2)} − ${f(G.V[t],2)} = <b>${f(d[t])}</b><br>`;
+  if(G.over[t])s+=`A<sub>${t}</sub> = δ<sub>${t}</sub> = <b>${f(A[t])}</b>. The episode ends at this step, so the recursion does not carry over into the next episode.`;
+  else s+=`A<sub>${t}</sub> = δ<sub>${t}</sub> + γλ·A<sub>${t+1}</sub> = ${f(d[t])} + ${k.toFixed(3)}·${vis(t+1)?f(A[t+1]):'?'} = <b>${vis(t)?f(A[t]):'?'}</b>`;
+  $('gread').innerHTML=s;
+  let w=[],go=true;for(let j=0;j<N8;j++){if(j<t||!go){w.push(null);continue}w.push(k**(j-t));if(G.over[j])go=false}
+  $('weights').innerHTML=w.map((x,j)=>`<div style="background:${x==null?'transparent':`color-mix(in srgb,var(--act) ${Math.round(x*70)}%,transparent)`};color:${x!=null&&x>0.5?'var(--bg)':'inherit'}">${x==null?'·':x.toFixed(2)}<br><span style="opacity:.7">δ${j}</span></div>`).join('');
+  $('grows').innerHTML=G.r.map((r,i)=>`<tr class="${i===t?'sel':''}"><td>${i}</td><td>${f(r,2)}</td><td>${f(G.V[i],2)}</td><td>${f(G.Vn[i],2)}</td><td>${G.term[i]?'terminal':G.over[i]?'time limit':''}</td><td>${f(d[i])}</td><td class="m">${vis(i)?f(A[i]):''}</td></tr>`).join('');
+}
+$('gam').addEventListener('input',ev=>{G.gam=+ev.target.value;gdraw()});
+$('lam').addEventListener('input',ev=>{G.lam=+ev.target.value;gdraw()});
+$('gfig').addEventListener('click',ev=>{const b=$('gfig').getBoundingClientRect(),cw=(b.width-56)/N8;const t=Math.floor((ev.clientX-b.left-44)/cw);if(t>=0&&t<N8){G.sel=t;gdraw()}});
+$('sweep').addEventListener('click',()=>{clearInterval(gtimer);G.shown=N8;G.sel=N8-1;gdraw();
+  gtimer=setInterval(()=>{G.shown--;G.sel=Math.max(0,G.shown);gdraw();if(G.shown<=0){clearInterval(gtimer)}},900)});
+
+/* ---------- part 4: the lambda dial ---------- */
+const LM={T:40,g:0.95,sig:0.6,e:1.0,bonus:0.3,N:70,rbar:-0.5,lam:0,play:!RM,t0:performance.now()};
+LM.noise=Array.from({length:LM.N},()=>Array.from({length:LM.T},()=>gauss()));
+{const V=[];for(let k=0;k<=LM.T;k++)V.push(k>=LM.T?0:LM.rbar*(1-LM.g**(LM.T-k))/(1-LM.g));LM.V=V;LM.Vh=V.map((v,k)=>k===0||k>=LM.T?v:v+LM.e)}
+function lamEst(lam,n){let A=0,w=1;for(let k=0;k<LM.T;k++){const r=LM.rbar+(k===0?LM.bonus:0)+(n==null?0:LM.sig*LM.noise[n][k]);const d=r+LM.g*LM.Vh[k+1]-LM.Vh[k];A+=w*d;w*=LM.g*lam}return A}
+function lamStats(lam){const bias=lamEst(lam,null)-LM.bonus;let v=0,w=1;for(let k=0;k<LM.T;k++){v+=w*w;w*=LM.g*lam}return{bias,sd:LM.sig*Math.sqrt(v)}}
+function lamDraw(){
+  const svg=$('lamsvg'),W=svg.clientWidth,H=svg.clientHeight,lam=LM.lam;$('lslO').textContent=lam.toFixed(2);$('lsl').value=lam;
+  const st=lamStats(lam),gl=LM.g*lam,horizon=lam===0?1:Math.min(LM.T,Math.round(1/(1-gl)));
+  $('lb').textContent=sg(st.bias);$('ls').textContent=st.sd.toFixed(2);$('lh').textContent=lam===0?'1 (just δ₀)':`about ${horizon} of ${LM.T}`;
+  if(!W||!H)return;
+  const m={l:16,r:16},wTop=20,wH=Math.min(90,H*0.26),x0=-5,x1=6,sx=x=>m.l+(x-x0)/(x1-x0)*(W-m.l-m.r);
+  let o=`<text x="${m.l}" y="${wTop-6}" style="fill:var(--mute)">weight (γλ)ᵏ on each δₖ, k = 0 … ${LM.T-1}</text>`;
+  const bw=(W-m.l-m.r)/LM.T;let w=1;for(let k=0;k<LM.T;k++){const h=wH*w;o+=`<rect x="${m.l+k*bw+1}" y="${wTop+wH-h}" width="${Math.max(1,bw-2)}" height="${Math.max(h,1)}" fill="var(--act)" fill-opacity="${k===0?1:0.75}"/>`;w*=gl}
+  const yS=wTop+wH+60,ys=yS+70;
+  o+=`<text x="${m.l}" y="${yS-30}" style="fill:var(--mute)">${LM.N} rollouts: each dot is one estimate of A₀</text>`;
+  o+=`<line x1="${sx(LM.bonus)}" x2="${sx(LM.bonus)}" y1="${yS-22}" y2="${ys+18}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/><text x="${sx(LM.bonus)+6}" y="${ys+16}">true A₀</text>`;
+  for(let n=0;n<LM.N;n++){const a=lamEst(lam,n);o+=`<circle cx="${sx(Math.max(x0,Math.min(x1,a)))}" cy="${yS-14+((n*29)%70)}" r="4" fill="var(--act)" fill-opacity=".55"/>`}
+  const mu=LM.bonus+st.bias;o+=`<line x1="${sx(mu-st.sd)}" x2="${sx(mu+st.sd)}" y1="${ys+34}" y2="${ys+34}" stroke="var(--act)" stroke-width="3"/><circle cx="${sx(mu)}" cy="${ys+34}" r="6" fill="var(--act)"/><text x="${sx(mu)}" y="${ys+56}" text-anchor="middle">mean ± std</text>`;
+  [-4,-2,0,2,4,6].forEach(v=>{if(W>=520||v%4===0)o+=`<text x="${sx(v)}" y="${H-8}" text-anchor="middle" style="fill:var(--mute)">${v}</text>`});
+  svg.innerHTML=o;
+}
+function lamLoop(now){if(LM.play&&VIS.lamsvg){const t=(now-LM.t0)/1000;LM.lam=+((1-Math.cos(t*0.45))/2).toFixed(2);lamDraw()}requestAnimationFrame(lamLoop)}
+function lamSet(v){LM.play=false;$('lplay').textContent='Play';LM.lam=v;lamDraw()}
+$('lsl').addEventListener('input',ev=>lamSet(+ev.target.value));
+$('l0').addEventListener('click',()=>lamSet(0));$('l95').addEventListener('click',()=>lamSet(0.95));$('l1').addEventListener('click',()=>lamSet(1));
+$('lplay').addEventListener('click',()=>{LM.play=!LM.play;$('lplay').textContent=LM.play?'Pause':'Play';if(LM.play)LM.t0=performance.now()-1000*Math.acos(1-2*LM.lam)/0.45});
+if(RM)$('lplay').textContent='Play';
+
+/* ---------- parts 2, 3, 4 and 6: run data ---------- */
+let RUNS=[],XMODE='steps';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=(src,algo,v)=>RUNS.filter(r=>r.source===src&&r.algo===algo&&r.variation===v&&r.steps.length);
+const lqr=()=>{const r=RUNS.find(r=>r.source==='ours'&&r.algo==='LQR');return r?r.return[0]:null};
+function chart(svg,series,{xmax,xlab,xfmt,hline}){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const wide=W>=520,m={l:66,r:wide?92:34,t:18,b:40};
+  let ymin=-300;series.forEach(s=>s.pts.forEach(p=>{if(p[1]<ymin)ymin=Math.floor(p[1]/50)*50}));
+  const sx=x=>m.l+x/xmax*(W-m.l-m.r),sy=y=>m.t+(0-y)/(0-ymin)*(H-m.t-m.b);
+  let o='';
+  for(let y=0;y>=ymin;y-=50){o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(y)}" y2="${sy(y)}" stroke="var(--line)"/><text x="${m.l-8}" y="${sy(y)+4}" text-anchor="end">${y}</text>`;if(wide)o+=`<text x="${W-30}" y="${sy(y)+4}" text-anchor="end" style="fill:var(--mute)">${(-y/200).toFixed(2)}</text>`}
+  const ym=(m.t+H-m.b)/2;o+=`<text transform="translate(16 ${ym}) rotate(-90)" text-anchor="middle" style="fill:var(--mute)">evaluation return (higher is better)</text>`;
+  if(wide)o+=`<text transform="translate(${W-10} ${ym}) rotate(90)" text-anchor="middle" style="fill:var(--mute)">≈ mean distance to target (m)</text>`;
+  const n=W<520?2:4;for(let i=0;i<=n;i++){const x=xmax*i/n;o+=`<text x="${sx(x)}" y="${H-m.b+18}" text-anchor="${i===0?'start':i===n?'end':'middle'}">${xfmt(x)}</text>`}
+  o+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">${xlab}</text>`;
+  if(hline!=null){o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(hline)}" y2="${sy(hline)}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-m.r}" y="${sy(hline)-6}" text-anchor="end" style="fill:var(--mute)">LQR ${hline.toFixed(0)}</text>`}
+  series.forEach(s=>{if(!s.pts.length)return;const pts=s.pts.map(p=>`${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' ');
+    o+=`<polyline points="${pts}" fill="none" stroke="${s.c}" stroke-width="${s.w}" stroke-opacity="${s.op||1}" stroke-linejoin="round"/>`;
+    if(s.lab){const p=s.pts[s.pts.length-1];o+=`<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="4" fill="${s.c}"/><text x="${sx(p[0])+7}" y="${sy(p[1])+4}" style="fill:${s.c};font-weight:600">${esc(s.lab)}</text>`}});
+  svg.innerHTML=o;
+}
+const ser=(runs,c,w,op,lab,x='steps',div=1)=>runs.map(r=>({pts:r[x].map((v,i)=>[v/div,r.return[i]]),c,w,op,lab:lab?String(r.seed):''}));
+const fk=x=>x>=1000?Math.round(x/1000)+'k':String(Math.round(x));
+const last=(r,k)=>r[k][r[k].length-1];
+const done=r=>last(r,'steps')>=r.budget;
+const mean=(rs,k)=>rs.reduce((a,r)=>a+last(r,k),0)/rs.length;
+const sdv=(rs,k)=>{const m=mean(rs,k);return Math.sqrt(rs.reduce((a,r)=>a+(last(r,k)-m)**2,0)/rs.length)};
+const at=(r,step)=>{const i=r.steps.indexOf(step);return i<0?null:r.return[i]};
+function rowTable(id,runs,cols){$(id).innerHTML=`<thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${runs.map(r=>`<tr>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody>`}
+const COLS=[['seed',r=>r.seed],['steps',r=>fk(last(r,'steps'))+(done(r)?'':' of '+fk(r.budget))],['return',r=>last(r,'return').toFixed(1)],['distance',r=>last(r,'distance').toFixed(3)],['min',r=>(last(r,'wall_clock')/60).toFixed(0)]];
+function drawRuns(){
+  if(!RUNS.length)return;
+  const L=lqr();
+  const p2=pick('ours','PPO','base'),r2=pick('reference','PPO','base');
+  chart($('c2'),[...ser(r2,'var(--mute)',1.5,0.45,false),...ser(p2,'var(--act)',2.8,1,true)],{xmax:500000,xlab:'environment steps',xfmt:fk,hline:L});
+  rowTable('t2',p2,[...COLS,['σ',r=>r.sigma?(r.sigma.reduce((a,b)=>a+b,0)/r.sigma.length).toFixed(2):'–']]);
+  const plateau=r2.filter(r=>Math.abs(last(r,'distance')-0.278)<0.003).length;
+  $('n2').textContent=`Distance: mean fingertip-to-target distance at the end of the evaluation episodes, in metres; an episode counts as reaching the target below 0.05 m. σ: the policy's final spread, averaged over the two joints (initial value 0.61). min: training time. In the course reference, ${plateau} of ${r2.length} PPO seeds end at 0.278 m.`;
+  const p3=pick('ours','SAC','base'),r3=pick('reference','SAC','base');
+  chart($('c3'),[...ser(r3,'var(--mute)',1.5,0.45,false),...ser(p3,'var(--sac)',2.8,1,true)],{xmax:200000,xlab:'environment steps',xfmt:fk,hline:L});
+  rowTable('t3',p3,COLS);
+  $('n3').textContent=`Columns as in Part 2. Training times were measured with up to 7 runs sharing the laptop.`;
+  const wall=XMODE==='wall',key=wall?'wall_clock':'steps',div=wall?60:1;
+  const xm=wall?Math.max(60,...[...p2,...p3].map(r=>last(r,'wall_clock')/60)):500000;
+  chart($('c4'),[...ser(p2,'var(--act)',2.5,1,false,key,div),...ser(p3,'var(--sac)',2.5,1,false,key,div)],{xmax:xm,xlab:wall?'training time (min)':'environment steps',xfmt:wall?(x=>Math.round(x)+''):fk,hline:L});
+  const grp=[['PPO base',p2],['SAC base',p3]].filter(g=>g[1].length);
+  $('t4').innerHTML=`<thead><tr><th>experiment</th><th>seeds</th><th>return</th><th>min</th></tr></thead><tbody>${grp.map(g=>`<tr><td>${g[0]}</td><td>${g[1].length}</td><td>${mean(g[1],'return').toFixed(1)}</td><td>${(mean(g[1],'wall_clock')/60).toFixed(0)}</td></tr>`).join('')}${L!=null?`<tr><td>LQR</td><td>1</td><td>${L.toFixed(1)}</td><td>0</td></tr>`:''}</tbody>`;
+  const v=pick('ours','PPO','lam0'),vr=pick('reference','PPO','lam0'),b2=p2.filter(r=>r.seed===80||r.seed===81);
+  chart($('c4v'),[...ser(vr,'var(--var)',1.5,0.35,false),...ser(b2,'var(--act)',2.5,1,true),...ser(v,'var(--var)',2.8,1,true)],{xmax:500000,xlab:'environment steps',xfmt:fk,hline:L});
+  rowTable('t4v',[...b2.map(r=>({...r,seed:'base '+r.seed})),...v.map(r=>({...r,seed:'lam0 '+r.seed}))],COLS.slice(0,4));
+  const ours=RUNS.filter(r=>r.source==='ours'&&r.algo!=='LQR');
+  $('status').innerHTML=ours.map(r=>{const s=r.steps.length?last(r,'steps'):0,p=Math.min(100,100*s/r.budget);return`<div class="prog">${esc(r.algo)} ${esc(r.variation)} · seed ${r.seed} <span style="float:right">${s>=r.budget?'done':fk(s)+' / '+fk(r.budget)}</span><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('');
+  PACE.ppo=p2.length?mean(p2,'wall_clock')/mean(p2,'steps'):null;PACE.sac=p3.length?mean(p3,'wall_clock')/mean(p3,'steps'):null;optFacts();
+  const paused=[...p2,...p3,...v].filter(r=>r.paused_s>0);
+  const pn=paused.length?`The laptop slept for ${(Math.max(...paused.map(r=>r.paused_s))/3600).toFixed(1)} h during ${paused.map(r=>r.algo+' '+r.seed).join(' and ')}. That pause is taken out of the training times on this page: the interval is replaced by a typical 10k-step interval of the same run. The course plot from compare.py --x wall still contains it.`:'';
+  $('pnote').textContent=pn;
+  /* part 5 result */
+  const e0=pick('ours','PPO','ent0');
+  const sigm=r=>r.sigma?(r.sigma.reduce((a,b)=>a+b,0)/r.sigma.length).toFixed(2):'–';
+  chart($('c5'),[...ser(r2,'var(--mute)',1.5,0.35,false),...ser(b2,'var(--act)',2.5,1,true),...ser(e0,'var(--ent)',2.8,1,true)],{xmax:500000,xlab:'environment steps',xfmt:fk,hline:L});
+  rowTable('t5',[...b2.map(r=>({...r,seed:'base '+r.seed})),...e0.map(r=>({...r,seed:'ent0 '+r.seed}))],[...COLS.slice(0,4),['σ',sigm]]);
+  const e0done=e0.length===2&&e0.every(done);
+  $('q7a').textContent=`Change: ent_coef from 0.01 to 0.0 on PPO, seeds 80 and 81. Prediction: without the entropy bonus nothing holds the policy's spread σ up, so σ ends smaller, exploration narrows sooner, and the policy settles earlier with a lower return. Result: σ ended 30 to 45% smaller and the return was lower on both seeds; seed 81 stalled at 0.53 m instead of reaching the target as its base run did. Partly different from the prediction: seed 80 learned faster at first before settling on the same 0.28 m plateau as its base run. Why: a narrower policy commits earlier and samples fewer of the torques that lead off a plateau. Details in Part 5.`;
+  /* part 6 */
+  chart($('q1svg'),[...ser(p2,'var(--act)',2.2,1,false),...ser(p3,'var(--sac)',2.2,1,false)],{xmax:500000,xlab:'environment steps',xfmt:fk,hline:L});
+  const allDone=[...p2,...p3].every(done);
+  if(p2.length&&p3.length){
+    const mp=mean(p2,'return'),ms=mean(p3,'return'),lead=mp>ms?'PPO':'SAC';
+    const p200=p2.map(r=>at(r,200000)).filter(x=>x!=null);
+    let s=`${allDone?'At the end of each budget':'Latest evaluations, runs still training'}: PPO ${mp.toFixed(1)} ± ${sdv(p2,'return').toFixed(1)} after ${fk(mean(p2,'steps'))} steps (${p2.length} seeds), SAC ${ms.toFixed(1)} ± ${sdv(p3,'return').toFixed(1)} after ${fk(mean(p3,'steps'))} steps (${p3.length} seeds). ${lead} is ahead on return.`;
+    if(p200.length===p2.length){const m200=p200.reduce((a,b)=>a+b,0)/p200.length;s+=` At the same 200k steps, PPO was at ${m200.toFixed(1)}.`}
+    s+=' Higher is better: the return is minus the distance summed over the episode, minus a small torque penalty.';
+    $('q1a').textContent=s;
+  }
+  const runsQ2=[...p2.map(r=>['PPO '+r.seed,r,'']),...p3.map(r=>['SAC '+r.seed,r,'s']),...v.map(r=>['lam0 '+r.seed,r,'v'])];
+  const mx=Math.max(1,...runsQ2.map(x=>last(x[1],'wall_clock')));
+  $('q2bars').innerHTML=runsQ2.map(x=>`<div><span>${esc(x[0])}</span><b class="${x[2]}" style="width:${100*last(x[1],'wall_clock')/mx}%"></b><span>${(last(x[1],'wall_clock')/60).toFixed(0)} min${done(x[1])?'':' so far'}</span></div>`).join('');
+  if(p2.length&&p3.length)$('q2a').textContent=`PPO took about ${(mean(p2,'wall_clock')/60).toFixed(0)} min per run for 500k steps, SAC about ${(mean(p3,'wall_clock')/60).toFixed(0)} min for 200k${allDone?'':' so far'}. Per environment step, SAC is about ${((mean(p3,'wall_clock')/mean(p3,'steps'))/(mean(p2,'wall_clock')/mean(p2,'steps'))).toFixed(0)} times slower: it makes a gradient step on 128 replayed transitions after every environment step, with two critics. These times are with 7 runs sharing the laptop; the brief's laptop took about 6 and 30 min for a run alone. ${pn}`;
+  if(v.length){const bb=b2.length?mean(b2,'return'):null,vv=mean(v,'return'),rb=vr.length?mean(vr,'return'):null,rbase=r2.length?mean(r2,'return'):null;
+    $('q6t').innerHTML=`<thead><tr><th>run</th><th>λ</th><th>seeds</th><th>return</th></tr></thead><tbody>${bb!=null?`<tr><td>our base</td><td>0.95</td><td>80, 81</td><td>${bb.toFixed(1)}</td></tr>`:''}<tr><td>our lam0</td><td>0</td><td>80, 81</td><td>${vv.toFixed(1)}</td></tr>${rbase!=null?`<tr><td>reference base</td><td>0.95</td><td>${r2.length}</td><td>${rbase.toFixed(1)}</td></tr>`:''}${rb!=null?`<tr><td>reference lam0</td><td>0</td><td>${vr.length}</td><td>${rb.toFixed(1)}</td></tr>`:''}</tbody>`;
+    $('q6a').textContent=`gae_lambda went from 0.95 to 0.0, all else unchanged. Every advantage became the one-step TD error δₜ, so beyond a single observed reward the actor's signal rests entirely on the critic: lower variance, but more of the critic's bias (Part 4 illustrates this). ${v.every(done)&&b2.every(done)?'Final':'Latest'} return on seeds 80 and 81: base ${bb!=null?bb.toFixed(1):'–'}, lam0 ${vv.toFixed(1)}. In the course reference: base ${rbase!=null?rbase.toFixed(1):'–'} over ${r2.length} seeds, lam0 ${rb!=null?rb.toFixed(1):'–'} over ${vr.length}.`}
+}
+$('xs').addEventListener('click',()=>{XMODE='steps';$('xs').setAttribute('aria-pressed','true');$('xw').setAttribute('aria-pressed','false');drawRuns()});
+$('xw').addEventListener('click',()=>{XMODE='wall';$('xw').setAttribute('aria-pressed','true');$('xs').setAttribute('aria-pressed','false');drawRuns()});
+fetch('runs.json').then(r=>r.json()).then(d=>{RUNS=d.runs||[];$('asof').textContent=d.asof?`Run data as of ${d.asof}.`:'';drawRuns()}).catch(()=>{$('asof').textContent='The run data could not be loaded.'});
+
+/* ---------- part 6, questions 3 and 4 ---------- */
+function q3(){
+  const a0=gaeWith(0.99,0),a1=gaeWith(0.99,1),g=0.99;
+  const row=(lab,lam)=>{let w=[],go=true;for(let j=0;j<N8;j++){if(!go){w.push(null);continue}w.push((g*lam)**j);if(G.over[j])go=false}
+    return`<div class="wrow"><span>${lab}</span>${w.map((x,j)=>`<div style="background:${x==null?'transparent':`color-mix(in srgb,var(--act) ${Math.round(x*70)}%,transparent)`};color:${x!=null&&x>0.5?'var(--bg)':'inherit'};border:1px solid var(--line)">${x==null?'·':x.toFixed(2)}</div>`).join('')}</div>`};
+  $('q3w').innerHTML=`<p class="small" style="margin:0 0 6px">Weights on δ₀ … δ₇ for A₀, on the 8-step example from Part 1 (the episode ends after step 3):</p>${row('λ = 0',0)}${row('λ = 1',1)}`;
+  const ret=G.r[0]+g*G.r[1]+g*g*G.r[2]+g**3*G.r[3]+g**4*G.Vn[3]-G.V[0];
+  $('q3c').textContent=`Check on that example: at λ = 0, A₀ = ${a0.A[0].toFixed(4)} and δ₀ = ${a0.d[0].toFixed(4)}. At λ = 1, A₀ = ${a1.A[0].toFixed(4)}, and r₀ + γr₁ + γ²r₂ + γ³r₃ + γ⁴V(x'₃) − V(x₀) = ${ret.toFixed(4)}.`;
+}
+function q4(){const r=1.5,e=0.2,A=1;plot($('q4svg'),A,e,r,false);
+  $('q4a').textContent=`torch.clamp turns 1.5 into 1 + ε = ${clip(r,e).toFixed(1)}. With Â > 0, the min of 1.5·Â and ${clip(r,e).toFixed(1)}·Â is ${clip(r,e).toFixed(1)}·Â, the clipped term. That term no longer depends on θ, so this sample's gradient is ${grad(r,A,e)}: the action is already 50% more likely than under the old policy, and the objective pays nothing for pushing it further. The test test_no_incentive_beyond_the_clip checks this.`}
+
+/* ---------- part 5: options ---------- */
+const PACE={ppo:null,sac:null};
+const OPTS=[
+ {id:'epochs',algo:'PPO',set:'n_epochs = 1 or 40',def:'default 10',q:'What does reusing a batch buy?',lanes:[1,10,40],
+  ch:'How many passes the update makes over each 2048-step batch, in minibatches of 64. That is 32 gradient steps per batch at 1 epoch, 320 at 10, 1280 at 40. The number of environment steps does not change; the gradient work per batch is ×0.1 or ×4.',
+  help:'More passes: each batch, collected at a cost, is squeezed harder, which is the reason PPO adds the clip at all. Fewer passes: the policy barely moves away from the one that collected the data, so every ρ stays near 1 and the surrogate stays accurate.',
+  hurt:'More passes: the ratios drift further from 1, more samples land in the flat part and stop contributing, and since the clip sets no divergence bound, the deck warns that several epochs on one batch make a large policy change more likely. Fewer passes: each batch is used once and thrown away, so there is less improvement per environment step.',
+  look:'Return against environment steps, for how much each step of experience is worth. Return against training time, for the cost of the extra gradient work. And the spread between the two seeds.',
+  th:'Week 10 frames on the trust region and on PPO.',cmd:'n_epochs=1'},
+ {id:'nsteps',algo:'PPO',set:'n_steps = 512 or 8192',def:'default 2048',q:'Are frequent small batches better than rare large ones?',lanes:[512,2048,8192],
+  ch:'How many environment steps are collected before each update. Over 500 000 steps that is 976, 244 or 61 updates. One batch spans 2.6, 10.2 or 41 episodes of 200 steps. The total number of gradient steps stays about 78 000 in all three, because minibatches stay at 64 and epochs at 10.',
+  help:'Small batches: the policy is updated four times as often, each time on fresher data. Large batches: the advantage normalisation and each gradient average over many more episodes, so less noise per update, and fewer GAE sums are cut at a batch edge.',
+  hurt:'Small batches: under three episodes per batch, so a batch can hold only part of the arm\'s motion; the normalisation is noisier, and more GAE sums are cut at the batch edge, where the critic\'s V(x\') stands in for the rest. Large batches: only 61 updates in the whole budget, each waiting for 8192 steps.',
+  look:'The early part of the curve, for how soon learning starts, and the end level. Compare the spread between seeds too.',
+  th:'Week 10 GAE frame, the λ dial and the critic\'s bias; Week 9, the variance of the gradient estimate.',cmd:'n_steps=512'},
+ {id:'ent',algo:'PPO',set:'ent_coef = 0.0',def:'default 0.01',q:'Does exploration explain the seeds that stop part-way?',lanes:[0.01,0],
+  ch:'Removes the term −0.01·entropy from the loss. PPO explores through the policy\'s spread σ, a learned log σ per action dimension that starts at σ = e^−0.5 ≈ 0.61. The entropy of a Gaussian is ln σ + constant, so the term gives a constant push of 0.01 on each log σ, every minibatch, towards a wider spread. At 0.0 that push is gone.',
+  help:'Without the bonus, the actor alone decides σ. It can narrow the spread when the advantages favour precise actions, for example close to the target, where random torque only adds error.',
+  hurt:'Without the bonus, nothing resists the spread collapsing. A policy with a small σ stops trying actions far from its mean, so a seed that sits on a plateau has fewer chances to discover a better way to the target.',
+  look:'The final distance per seed. In the course reference, 7 of 10 PPO seeds end at a distance of 0.278. Do your seeds end on the same plateau with and without the bonus?',
+  th:'Week 10, the entropy term in SAC\'s objective and exploration as failure mode 4.',cmd:'ent_coef=0.0'},
+ {id:'scale',algo:'PPO',set:'reward_scale = 1.0',def:'default 0.1',q:'Does the scale of the critic\'s targets matter to the actor?',lanes:[0.1,1.0],
+  ch:'Rewards are multiplied by 1.0 instead of 0.1 before GAE and the critic. At a typical part-way reward of −0.5 per step, the critic\'s targets become about −43 instead of −4.3, and its squared error about 100 times larger. The advantages are normalised per batch (ppo.py:112), so the actor\'s input has mean 0 and spread 1 at both scales.',
+  help:'Nothing that reaches the actor changes scale. If the critic fits just as well, the actor sees the same signal, and only the critic\'s units change.',
+  hurt:'The critic starts near 0 and must reach values ten times larger, while its gradient is clipped to norm 0.5 (ppo.py:131). If it fits more slowly or worse, every δ, and so every Â, inherits that error. The deck gives the bias as the critic\'s error at both ends of a transition.',
+  look:'The early part of the curve, where the critic is still wrong, and whether the end level differs.',
+  th:'Week 10, the critic\'s bias e(x_t) − γE[e(x_t+1)]; the comment on reward_scale in ppo.py.',cmd:'reward_scale=1.0'},
+ {id:'start',algo:'SAC',set:'start_steps = 10000',def:'default 1000',q:'What do the random steps at the start buy?',lanes:[1000,10000],
+  ch:'For the first 10 000 steps (50 episodes, 5% of the 200 000 budget), SAC takes uniformly random actions and makes no updates. The default is 1000 steps, 5 episodes. After that, one gradient step per environment step.',
+  help:'The replay buffer starts with broad coverage of the action space, so the first critic fits see many different torques, not just what an untrained actor does.',
+  hurt:'9000 fewer gradient steps in the budget. The random transitions stay in the 100 000-step buffer until step 110 000, so they keep being sampled long after the policy has improved.',
+  look:'The first 20 000 to 30 000 steps of the curve, and the end level.',
+  th:'Week 4, exploration; Week 7, replay.',cmd:'start_steps=10000'},
+ {id:'buffer',algo:'SAC',set:'buffer_size = 5000',def:'default 100000',q:'What does a long memory buy?',lanes:[100000,5000],
+  ch:'The replay buffer keeps the last 5000 transitions (25 episodes) instead of 100 000 (500 episodes, half the run). With one gradient step per environment step, the oldest data in memory is 5000 updates old instead of 100 000.',
+  help:'The data replayed comes from policies close to the current one, so less of it describes behaviour the policy has left behind.',
+  hurt:'Replay draws from only 25 recent episodes, so the minibatches are more correlated, and the critic can forget states the policy no longer visits. Breaking that correlation is why replay was introduced in Week 7.',
+  look:'Dips or collapses in the curve, and the spread between seeds.',
+  th:'Week 7, replay and the deadly triad.',cmd:'buffer_size=5000'},
+ {id:'batch',algo:'SAC',set:'batch_size = 32',def:'default 128',q:'How much data does each update need?',lanes:[128,32],
+  ch:'Each gradient step averages 32 transitions instead of 128. The number of updates stays the same: one per environment step after the start.',
+  help:'Each update is cheaper, so the same budget takes less training time.',
+  hurt:'The noise of an average scales as 1/√(batch size), so the critic and actor steps are about twice as noisy.',
+  look:'Both x-axes: environment steps, for the effect of the noise, and training time, for the saving. And how smooth the curves are.',
+  th:'Week 5, stochastic approximation and the noise of a step.',cmd:'batch_size=32'}];
+let OSEL=2,t0=performance.now(),means={};
+$('optlist').innerHTML=OPTS.map((o,i)=>`<button class="opt" data-i="${i}" aria-pressed="${i===OSEL}"><b>${o.algo} · ${o.set}</b><span>${o.def} · ${o.q}</span></button>`).join('');
+$('optlist').addEventListener('click',ev=>{const b=ev.target.closest('.opt');if(!b)return;OSEL=+b.dataset.i;t0=performance.now();means={};document.querySelectorAll('.opt').forEach((x,i)=>x.setAttribute('aria-pressed',i===OSEL));optFacts();if(RM)frame(6)});
+function optFacts(){
+  const o=OPTS[OSEL];$('oc').textContent=o.ch;$('oh').textContent=o.help;$('ou').textContent=o.hurt;$('ol').textContent=o.look;
+  const p=o.algo==='PPO'?PACE.ppo:PACE.sac,b=o.algo==='PPO'?500000:200000;
+  const cost=p?`About ${Math.round(p*b/60)} min per seed at the pace measured here with 7 runs in parallel, ×2 seeds. `:'';
+  $('ot').textContent=cost+(o.algo==='PPO'?'The brief: about 6 min per PPO run alone. ':'The brief: about 30 min per SAC run alone. ')+'Theory: '+o.th;
+  $('ocmd').textContent=`python train.py --algo ${o.algo} --seed 80 --steps ${b} --eval-every 25000 --variation NAME --set ${o.cmd}\npython train.py --algo ${o.algo} --seed 81 --steps ${b} --eval-every 25000 --variation NAME --set ${o.cmd}\n# NAME: a name of our own, without underscores`;
+}
+const T5=(x,y,s,a='start',st='')=>`<text x="${x}" y="${y}" text-anchor="${a}" style="${st}">${s}</text>`;
+function lanesGeo(n,H){const top=34,bot=26,h=(H-top-bot)/n;return i=>({y:top+i*h,h})}
+const ANIM={
+ epochs(W,H,t){const o=OPTS[0],lg=lanesGeo(3,H),cells=32,l=16,r=W-16,cw=(r-l)/cells,dt=0.045,col=1.2;let s=T5(16,20,'Every lane works through the same 2048-step batch. One cell = one minibatch of 64.','start','fill:var(--mute)');
+  o.lanes.forEach((n,i)=>{const g=lg(i),y=g.y+g.h*0.35,ch=Math.min(26,g.h*0.4);const cyc=col+n*cells*dt,tt=t%cyc;
+   s+=T5(16,y-7,`n_epochs = ${n}${n===10?' (default)':''}`,'start','font-weight:600');
+   let lab,stepDone;
+   if(tt<col){const k=Math.floor(tt/col*cells);for(let c=0;c<cells;c++)s+=`<rect x="${l+c*cw+1}" y="${y}" width="${cw-2}" height="${ch}" fill="${c<=k?'var(--mint)':'var(--panel)'}"/>`;lab='collecting the batch';stepDone=0}
+   else{const u=(tt-col)/dt,ep=Math.floor(u/cells),c0=Math.floor(u%cells);for(let c=0;c<cells;c++)s+=`<rect x="${l+c*cw+1}" y="${y}" width="${cw-2}" height="${ch}" fill="${c===c0?'var(--act)':'var(--mint)'}"/>`;stepDone=Math.min(n*cells,Math.floor(u)+1);lab=`pass ${Math.min(n,ep+1)} of ${n}`}
+   s+=T5(l,y+ch+16,`${lab} · gradient steps on this batch: ${stepDone} of ${n*cells}`,'start','fill:var(--mute)')});
+  return s},
+ nsteps(W,H,t){const o=OPTS[1],lg=lanesGeo(3,H),win=16384,l=16,r=W-16,sx=x=>l+x/win*(r-l),cur=(t%14)/14*win;let s=T5(16,20,`The same ${win.toLocaleString('en')} environment steps in every lane. Ticks: episode ends every 200 steps. Blocks: updates.`,'start','fill:var(--mute)');
+  o.lanes.forEach((n,i)=>{const g=lg(i),y=g.y+g.h*0.38,hh=Math.min(22,g.h*0.3);s+=T5(16,y-10,`n_steps = ${n}${n===2048?' (default)':''}`,'start','font-weight:600');
+   s+=`<rect x="${l}" y="${y}" width="${sx(cur)-l}" height="${hh}" fill="var(--mint)"/><rect x="${l}" y="${y}" width="${r-l}" height="${hh}" fill="none" stroke="var(--line)"/>`;
+   for(let e=200;e<win;e+=200)if(e<=cur)s+=`<line x1="${sx(e)}" x2="${sx(e)}" y1="${y+hh*0.55}" y2="${y+hh}" stroke="var(--mute)" stroke-opacity=".5"/>`;
+   let ups=0,cut=0;for(let b=n;b<=win;b+=n){if(b<=cur){ups++;if(b%200)cut++;s+=`<rect x="${sx(b)-3}" y="${y-5}" width="6" height="${hh+10}" fill="var(--act)"/>`}}
+   const gs=ups*10*n/64;s+=T5(l,y+hh+17,`${ups} updates · ${Math.round(gs).toLocaleString('en')} gradient steps · ${(n/200).toFixed(1)} episodes per batch · ${cut} episodes cut at a batch edge`,'start','fill:var(--mute)')});
+  s+=`<line x1="${sx(cur)}" x2="${sx(cur)}" y1="28" y2="${H-20}" stroke="var(--ink)" stroke-width="1.5"/>`;return s},
+ ent(W,H,t){const ph=(Math.sin(t*0.5-Math.PI/2)+1)/2,ls=-0.5+ph*(Math.log(0.08)+0.5),sig=Math.exp(ls),half=W/2,l=16,mid=H*0.62;let s=T5(16,20,'σ is swept by hand here, from 0.61 down to 0.08 and back. This is not a training run.','start','fill:var(--mute)');
+  const sx=x=>l+(x+2)/4*(half-l-12),pk=1/(sig*Math.sqrt(2*Math.PI)),sc=(mid-50)/Math.max(pk,1/(0.3*Math.sqrt(2*Math.PI)));
+  let p=[];for(let i=0;i<=120;i++){const x=-2+i/30;p.push(`${sx(x).toFixed(1)},${(mid-Math.min(mid-36,sc*Math.exp(-x*x/(2*sig*sig))/(sig*Math.sqrt(2*Math.PI)))).toFixed(1)}`)}
+  s+=`<polygon points="${sx(-2)},${mid} ${p.join(' ')} ${sx(2)},${mid}" fill="var(--mint)"/><line x1="${l}" x2="${half-12}" y1="${mid}" y2="${mid}" stroke="var(--ink)"/>`;
+  let sd=Math.floor(t*8);for(let k=0;k<14;k++){sd=(sd*16807+k*97+1)%2147483647;const u1=(sd%10000+1)/10001;sd=(sd*16807)%2147483647;const u2=(sd%10000)/10000;const z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2)*sig;if(Math.abs(z)<2)s+=`<circle cx="${sx(z)}" cy="${mid+12}" r="4" fill="var(--act)"/>`}
+  s+=T5(l,mid+40,`σ = ${sig.toFixed(2)} · entropy per dimension ln σ + 1.42 = ${(ls+1.419).toFixed(2)}`,'start','');s+=T5(l,mid+60,'dots: actions the policy would try','start','fill:var(--mute)');
+  const bx=half+20,bw=W-bx-16;[['ent_coef = 0.01 (default)',0.01],['ent_coef = 0.0',0]].forEach((e,i)=>{const y=70+i*90;s+=T5(bx,y,e[0],'start','font-weight:600');s+=`<rect x="${bx}" y="${y+10}" width="${bw}" height="16" fill="var(--panel)"/><rect x="${bx}" y="${y+10}" width="${e[1]?bw*0.6:0}" height="16" fill="var(--act)"/>`;s+=T5(bx,y+46,e[1]?'push on log σ: +0.01 per dimension, at every σ':'push on log σ: none','start','fill:var(--mute)')});
+  s+=T5(bx,H-24,'The push does not grow as σ shrinks: it is constant in log σ.','start','fill:var(--mute)');return s},
+ scale(W,H,t){const lg=lanesGeo(2,H),st=['reward r','× scale','critic target ≈ 86.6 r','squared error at 10%','Â after normalising'],l=16,r=W-16,cw=(r-l)/st.length;let s=T5(16,20,'One step with r = −0.5, through the pipeline. Bars are drawn on one scale per column.','start','fill:var(--mute)');
+  const vals=sc=>[0.5,0.5*sc,0.5*sc*86.6,(0.05*sc*86.6)**2,1],mx=[0.5,0.5,43.3,18.75,1];
+  [0.1,1.0].forEach((sc,i)=>{const g=lg(i),y=g.y+10;s+=T5(l,y,`reward_scale = ${sc}${sc===0.1?' (default)':''}`,'start','font-weight:600');
+   const v=vals(sc),txt=[`−0.5`,`−${(0.5*sc).toFixed(2)}`,`−${(0.5*sc*86.6).toFixed(1)}`,`${((0.05*sc*86.6)**2).toFixed(2)}`,`mean 0, spread 1`];
+   const ph=Math.min(1,((t%6)/6)*1.4);
+   v.forEach((x,k)=>{const show=ph>=k/st.length;const bh=Math.max(2,(g.h-70)*Math.min(1,x/mx[k]));const bx=l+k*cw+8,by=y+20+(g.h-70)-bh;
+    s+=`<rect x="${bx}" y="${by}" width="${Math.min(40,cw*0.35)}" height="${show?bh:0}" fill="${k===4?'var(--mint)':'var(--act)'}"/>`;
+    if(show)s+=T5(bx,y+g.h-34,txt[k],'start','font-weight:600');});
+  });
+  st.forEach((n,k)=>{s+=T5(l+k*cw+8,H-8,n,'start','fill:var(--mute);font-size:12px')});return s},
+ start(W,H,t){const lg=lanesGeo(2,H),run=200000,cap=100000,l=16,r=W-16,sx=x=>l+x/run*(r-l),cur=(t%14)/14*run;let s=T5(16,20,'One run of 200 000 steps. Grey: random actions, no updates. Bar below: what the 100 000-step buffer holds right now.','start','fill:var(--mute)');
+  [1000,10000].forEach((n,i)=>{const g=lg(i),y=g.y+24,hh=18;s+=T5(16,y-7,`start_steps = ${n.toLocaleString('en')}${n===1000?' (default)':''}`,'start','font-weight:600');
+   s+=`<rect x="${l}" y="${y}" width="${r-l}" height="${hh}" fill="none" stroke="var(--line)"/><rect x="${l}" y="${y}" width="${sx(Math.min(cur,n))-l}" height="${hh}" fill="var(--mute)"/>`;if(cur>n)s+=`<rect x="${sx(n)}" y="${y}" width="${sx(cur)-sx(n)}" height="${hh}" fill="var(--mint)"/>`;
+   const held=Math.min(cur,cap),rnd=Math.max(0,Math.min(n,cur)-Math.max(0,cur-cap)),fr=held?rnd/held:0;const by=y+hh+12;
+   s+=`<rect x="${l}" y="${by}" width="${(r-l)*held/cap}" height="12" fill="var(--act)"/><rect x="${l}" y="${by}" width="${(r-l)*held/cap*fr}" height="12" fill="var(--mute)"/>`;
+   s+=T5(l,by+30,`gradient steps so far: ${Math.max(0,Math.floor(cur-n)).toLocaleString('en')} · random share of the buffer: ${(100*fr).toFixed(1)}%`,'start','fill:var(--mute)')});
+  s+=`<line x1="${sx(cur)}" x2="${sx(cur)}" y1="28" y2="${H-20}" stroke="var(--ink)" stroke-width="1.5"/>`;return s},
+ buffer(W,H,t){const lg=lanesGeo(2,H),run=200000,l=16,r=W-16,sx=x=>l+x/run*(r-l),cur=20000+(t%14)/14*(run-20000);let s=T5(16,20,'The bracket is what the buffer holds. Dots: transitions drawn for the next minibatches.','start','fill:var(--mute)');
+  [100000,5000].forEach((n,i)=>{const g=lg(i),y=g.y+26,hh=20;s+=T5(16,y-8,`buffer_size = ${n.toLocaleString('en')}${n===100000?' (default)':''}`,'start','font-weight:600');
+   s+=`<rect x="${l}" y="${y}" width="${r-l}" height="${hh}" fill="var(--panel)"/>`;const a=Math.max(0,cur-n);s+=`<rect x="${sx(a)}" y="${y}" width="${Math.max(2,sx(cur)-sx(a))}" height="${hh}" fill="var(--mint)"/>`;
+   let sd=Math.floor(t*6)+i*7;for(let k=0;k<10;k++){sd=(sd*16807+13)%2147483647;const x=a+(sd%10000)/10000*(cur-a);s+=`<circle cx="${sx(x)}" cy="${y+hh/2}" r="3.5" fill="var(--act)"/>`}
+   const held=Math.min(cur,n);s+=T5(l,y+hh+20,`holds ${Math.round(held/200)} episodes · oldest data: ${Math.round(held).toLocaleString('en')} updates old`,'start','fill:var(--mute)')});
+  s+=T5(l,H-8,'environment steps →','start','fill:var(--mute)');return s},
+ batch(W,H,t){const lg=lanesGeo(2,H),l=16,r=W-16,sx=v=>l+(v+0.6)/1.2*(r-l);let s=T5(16,20,'Each dot is the average of one minibatch of values drawn from N(0, 1), a stand-in for per-sample gradient terms.','start','fill:var(--mute)');
+  [128,32].forEach((n,i)=>{const g=lg(i),y=g.y+g.h*0.5;s+=T5(16,y-32,`batch_size = ${n}${n===128?' (default)':''}`,'start','font-weight:600');
+   const key=n,k=Math.floor(t*10);if(!means[key])means[key]=[];const M=means[key];while(M.length<Math.min(k,150)){let a=0;for(let j=0;j<n;j++)a+=gauss();M.push(a/n)}
+   s+=`<line x1="${sx(0)}" x2="${sx(0)}" y1="${y-26}" y2="${y+18}" stroke="var(--mute)" stroke-dasharray="2 3"/>`;M.forEach((v,j)=>{s+=`<circle cx="${sx(Math.max(-0.6,Math.min(0.6,v)))}" cy="${y-14+((j*37)%28)}" r="3" fill="var(--act)" fill-opacity=".55"/>`});
+   const mu=M.reduce((a,b)=>a+b,0)/(M.length||1),sd=Math.sqrt(M.reduce((a,b)=>a+(b-mu)**2,0)/(M.length||1));
+   s+=T5(l,y+38,`spread of the averages: ${M.length>5?sd.toFixed(3):'…'} · theory 1/√${n} = ${(1/Math.sqrt(n)).toFixed(3)}`,'start','fill:var(--mute)')});
+  [-0.5,0,0.5].forEach(v=>{s+=T5(sx(v),H-8,v,'middle','fill:var(--mute)')});return s}
+};
+const CAPS={epochs:'The lanes draw one minibatch step at the same speed, so the 40-epoch lane takes 40 times as long per batch as the 1-epoch lane in gradient work.',nsteps:'Over a whole run the gradient steps add up to the same total in every lane; small batches deliver them in small, frequent chunks, large batches in a few big ones.',ent:'Left: the policy\'s spread and the actions it would sample. Right: the entropy term\'s push on log σ.',scale:'Top lane: the default. The last column is what the actor sees.',start:'With 10 000 random steps, the random data leaves the buffer only after step 110 000.',buffer:'Same run, two memories. The small buffer only ever replays the last 25 episodes.',batch:'The averages of 32 values scatter about twice as wide as the averages of 128.'};
+function frame(tt){const svg=$('osvg'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;const o=OPTS[OSEL];svg.innerHTML=ANIM[o.id](W,H,tt);$('ocap').textContent=CAPS[o.id]}
+const VIS={osvg:false,lamsvg:false};
+const io=new IntersectionObserver(es=>es.forEach(e=>{VIS[e.target.id]=e.isIntersecting}));io.observe($('osvg'));io.observe($('lamsvg'));
+let lastF=0;function loop(now){if(VIS.osvg&&now-lastF>33){lastF=now;frame((now-t0)/1000)}requestAnimationFrame(loop)}
+optFacts();if(RM)frame(6);else requestAnimationFrame(loop);
+
+newBatch();reset();update();minis();gdraw();lamDraw();q3();q4();requestAnimationFrame(lamLoop);
+const ro=new ResizeObserver(()=>{toy();plot($('main'),S.A,S.eps,S.rho,false);minis();gdraw();lamDraw();q4();drawRuns();if(RM)frame(6)});
+[fig,$('cases'),$('toy').parentNode,$('gfig'),$('c2').parentNode,$('osvg').parentNode,$('lamsvg').parentNode,$('q4svg').parentNode].forEach(el=>ro.observe(el));
+}
+</script>
+
+<script>
+{
+/* ================= part 7: the arm on screen ================= */
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SVGNS='http://www.w3.org/2000/svg';
+const el=(tag,a,parent)=>{const e=document.createElementNS(SVGNS,tag);for(const k in a)e.setAttribute(k,a[k]);if(parent)parent.appendChild(e);return e};
+const setT=(e,s)=>{if(e._s!==s){e._s=s;e.textContent=s}};
+const setA=(e,k,v)=>{const c=e._a||(e._a={});if(c[k]!==v){c[k]=v;e.setAttribute(k,v)}};
+const keys=root=>{const o={};root.querySelectorAll('[data-k]').forEach(e=>{o[e.dataset.k]=e});return o};
+const num=x=>Math.round(x).toLocaleString('en').replace(/,/g,' ');
+const fk=x=>x>=1000?Math.round(x/1000)+'k':String(Math.round(x));
+const mn=(x,d)=>x.toFixed(d).replace('-','−');
+const sg=x=>(x>0?'+':'')+mn(x,2);
+/* Constants of envs/planar_arm.py; replaced by rollouts.json when it loads. */
+let ARM={link:0.5,target:[0.35,0.6],obstacle:{centre:[0.22,0.2],radius:0.25},dt:0.02,torque_limits:[6,5],reached_radius:0.05};
+/* Shoulder at the origin, q1 from hanging straight down, q2 relative to link 1, z up. Returns elbow and fingertip. */
+const fkin=(q1,q2)=>{const L=ARM.link,ex=L*Math.sin(q1),ez=-L*Math.cos(q1);return[ex,ez,ex+L*Math.sin(q1+q2),ez-L*Math.cos(q1+q2)]};
+const VIS={v7theatre:false,v7prog:false,v7loops:false};
+const io=new IntersectionObserver(es=>es.forEach(e=>{VIS[e.target.id]=e.isIntersecting}));
+Object.keys(VIS).forEach(id=>io.observe($(id)));
+
+/* ---------- one arm drawing: static scene built on layout, a few attributes moved per frame ---------- */
+const TIERS=[[1e9,2,0.4],[50,2.6,0.65],[14,3.4,1]];   /* fingertip trail: steps kept, width, opacity */
+function armView(svg){
+  const v={svg,W:0,H:0,ok:false,run:null,pts:[],cur:'',on:null};
+  v.layout=()=>{
+    const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return false;
+    if(v.ok&&W===v.W&&H===v.H)return false;
+    v.W=W;v.H=H;v.ok=true;v.on=null;
+    const A=ARM,R=2*A.link,s=Math.min(W,H)/(2*R+0.2),cx=W/2,cy=H/2;   /* same scale in x and z */
+    const X=v.X=x=>cx+x*s,Y=v.Y=z=>cy-z*s;
+    const lw=Math.max(5,Math.min(12,s*0.055));
+    svg.textContent='';
+    el('circle',{cx:X(0),cy:Y(0),r:R*s,fill:'none',stroke:'var(--mute)','stroke-width':2,'stroke-dasharray':'6 5','stroke-opacity':0.55},svg);
+    el('line',{x1:X(-R),x2:X(R),y1:Y(0),y2:Y(0),stroke:'var(--line)'},svg);
+    const oc=A.obstacle.centre,orad=A.obstacle.radius*s;
+    el('circle',{cx:X(oc[0]),cy:Y(oc[1]),r:orad,fill:'var(--mute)','fill-opacity':0.18,stroke:'var(--mute)','stroke-width':1.5,'stroke-dasharray':'5 4'},svg);
+    v.ghost=el('g',{},svg);
+    v.tr=TIERS.map(t=>el('polyline',{fill:'none',stroke:'var(--c)','stroke-width':t[1],'stroke-opacity':t[2],'stroke-linejoin':'round','stroke-linecap':'round'},svg));
+    const tx=X(A.target[0]),ty=Y(A.target[1]),tr=Math.max(4,A.reached_radius*s);
+    v.halo=el('circle',{cx:tx,cy:ty,r:tr+7,fill:'var(--c)','fill-opacity':0.25,stroke:'var(--c)','stroke-width':2,opacity:0},svg);
+    [[-1,0],[1,0],[0,-1],[0,1]].forEach(d=>el('line',{x1:tx+d[0]*(tr+2),y1:ty+d[1]*(tr+2),x2:tx+d[0]*(tr+8),y2:ty+d[1]*(tr+8),stroke:'var(--ink)','stroke-width':2},svg));
+    el('circle',{cx:tx,cy:ty,r:tr,fill:'var(--bg)',stroke:'var(--ink)','stroke-width':2},svg);
+    const bw=Math.max(16,s*0.16);
+    el('rect',{x:X(0)-bw/2,y:Y(0)-bw/2,width:bw,height:bw,rx:3,fill:'var(--mute)','fill-opacity':0.45,stroke:'var(--ink)','stroke-width':1.5},svg);
+    v.up=el('line',{x1:X(0),y1:Y(0),x2:X(0),y2:Y(-A.link),stroke:'var(--ink)','stroke-width':lw,'stroke-linecap':'round'},svg);
+    v.fo=el('line',{x1:X(0),y1:Y(-A.link),x2:X(0),y2:Y(-R),stroke:'var(--c)','stroke-width':lw*0.8,'stroke-linecap':'round'},svg);
+    el('circle',{cx:X(0),cy:Y(0),r:lw*0.7,fill:'var(--bg)',stroke:'var(--ink)','stroke-width':2},svg);
+    v.elb=el('circle',{cx:X(0),cy:Y(-A.link),r:lw*0.6,fill:'var(--bg)',stroke:'var(--ink)','stroke-width':2},svg);
+    v.tip=el('circle',{cx:X(0),cy:Y(-R),r:lw*0.6,fill:'var(--c)',stroke:'var(--bg)','stroke-width':1.5},svg);
+    const text=(x,y,s2,a)=>{const t=el('text',{x,y,'text-anchor':a||'start'},svg);t.textContent=s2;return t};
+    if(tx+tr+56<W)text(tx+tr+12,ty+4,'target');
+    if(X(oc[0])+orad+68<W)text(X(oc[0])+orad+10,Y(oc[1])+4,'obstacle');
+    el('line',{x1:10,x2:10+0.5*s,y1:H-10,y2:H-10,stroke:'var(--ink)','stroke-width':2},svg);
+    text(10,H-16,'0.5 m');
+    v.bind(v.run);
+    return true;
+  };
+  v.bind=run=>{v.run=run;v.pts=run&&v.ok?run.q.map(q=>{const p=fkin(q[0],q[1]);return v.X(p[2]).toFixed(1)+','+v.Y(p[3]).toFixed(1)}):[]};
+  v.pose=(q1,q2)=>{const p=fkin(q1,q2);
+    if(v.ok){const EX=v.X(p[0]).toFixed(1),EY=v.Y(p[1]).toFixed(1),TX=v.X(p[2]).toFixed(1),TY=v.Y(p[3]).toFixed(1);
+      v.up.setAttribute('x2',EX);v.up.setAttribute('y2',EY);v.fo.setAttribute('x1',EX);v.fo.setAttribute('y1',EY);v.fo.setAttribute('x2',TX);v.fo.setAttribute('y2',TY);
+      v.elb.setAttribute('cx',EX);v.elb.setAttribute('cy',EY);v.tip.setAttribute('cx',TX);v.tip.setAttribute('cy',TY);v.cur=TX+','+TY}
+    return[p[2],p[3]]};
+  v.trail=i=>{if(!v.ok)return;v.tr.forEach((p,j)=>p.setAttribute('points',i<0?'':v.pts.slice(Math.max(0,i-TIERS[j][0]),i+1).join(' ')+' '+v.cur))};
+  v.mark=on=>{if(!v.ok||v.on===on)return;v.on=on;v.halo.setAttribute('opacity',on?1:0)};
+  v.ghosts=list=>{if(!v.ok)return;v.ghost.textContent='';list.forEach(g=>{const pts=g[0].q.map(q=>{const p=fkin(q[0],q[1]);return v.X(p[2]).toFixed(1)+','+v.Y(p[3]).toFixed(1)}).join(' ');
+    el('polyline',{points:pts,fill:'none',stroke:'var(--c)','stroke-width':1.3,'stroke-opacity':g[1],'stroke-linejoin':'round'},v.ghost)})};
+  return v;
+}
+/* Per-episode numbers derived once: cumulative return, steps inside the obstacle, first step within reach of the target. */
+function prep(r){
+  if(r._p)return r._p;
+  const n=r.q.length-1,T=ARM.target,O=ARM.obstacle,cum=[0],ins=[0];let first=-1,minD=Infinity,minI=0;
+  for(let i=0;i<=n;i++){const p=fkin(r.q[i][0],r.q[i][1]),d=Math.hypot(p[2]-T[0],p[3]-T[1]);
+    if(d<minD){minD=d;minI=i}if(first<0&&d<ARM.reached_radius)first=i;
+    if(i>0){cum.push(cum[i-1]+(+r.reward[i-1]||0));ins.push(ins[i-1]+(Math.hypot(p[2]-O.centre[0],p[3]-O.centre[1])<O.radius?1:0))}}
+  return r._p={n,cum,ins,first,minD,minI};
+}
+const poseAt=(v,r,t)=>{const n=r.q.length-1,tt=Math.max(0,Math.min(t,n)),i=Math.min(n,Math.floor(tt)),j=Math.min(n,i+1),f=tt-i;
+  const p=v.pose(r.q[i][0]+(r.q[j][0]-r.q[i][0])*f,r.q[i][1]+(r.q[j][1]-r.q[i][1])*f);v.trail(i);return{p,i,f,n}};
+const okRun=r=>r&&Array.isArray(r.q)&&r.q.length>1&&Array.isArray(r.u)&&Array.isArray(r.reward);
+const colourOf=r=>r.algo==='SAC'?'var(--sac)':r.algo==='LQR'?'var(--mute)':/^lam0/.test(r.id)?'var(--var)':/^ent0/.test(r.id)?'var(--ent)':'var(--act)';
+
+/* ---------- 1. arm theatre: three panels on one clock ---------- */
+const TH={t:RM?200:0,play:!RM,speed:1,hold:0,N:200,P:[]};
+const thHTML=kind=>`<div class="v7ph"><h3 data-k="title"></h3>${kind==='LQR'?'<span class="small">linearised at the target</span>':`<select class="v7sel" data-k="sel" aria-label="${kind} run shown" disabled></select>`}</div>
+<div class="v7body"><div class="v7arm"><svg data-k="svg" role="img" aria-label="${kind}: the arm during one evaluation episode"></svg></div>
+<div class="v7ro"><dl class="v7r"><dt>distance to target</dt><dd data-k="dist">–</dd><dt>return so far</dt><dd data-k="ret">–</dd><dt>steps inside the obstacle</dt><dd data-k="cost">–</dd></dl>
+<div class="v7tq"><span>u₁ shoulder</span><div class="tr"><i data-k="u1"></i></div><span data-k="n1">–</span><span>u₂ elbow</span><div class="tr"><i data-k="u2"></i></div><span data-k="n2">–</span></div>
+<p class="v7badge" data-k="badge">loading the episode</p><p class="small" data-k="note" style="margin:0"></p></div></div>`;
+function thPanel(root,kind){root.innerHTML=thHTML(kind);const k=keys(root);setT(k.title,kind);return{root,kind,k,view:armView(k.svg),run:null}}
+TH.P=[thPanel($('v7pL'),'LQR'),thPanel($('v7pP'),'PPO'),thPanel($('v7pS'),'SAC')];
+function thBind(P,run){
+  P.run=run;P.root.style.setProperty('--c',colourOf(run));P.view.bind(run);
+  const d=prep(run),dt=ARM.dt,end=`It ends ${(+run.final_distance).toFixed(3)} m from the target; return of the episode ${mn(+run.return,1)}.`;
+  setT(P.k.note,d.first>=0?`First within ${ARM.reached_radius} m of the target at ${(d.first*dt).toFixed(2)} s. ${end}`:`Never within ${ARM.reached_radius} m of the target: closest ${d.minD.toFixed(3)} m, at ${(d.minI*dt).toFixed(2)} s. ${end}`);
+}
+function thDrawP(P){
+  const r=P.run,v=P.view,k=P.k;if(!r){v.pose(0,0);return}
+  const d=prep(r),a=poseAt(v,r,TH.t),i=a.i,T=ARM.target,dist=Math.hypot(a.p[0]-T[0],a.p[1]-T[1]),on=dist<ARM.reached_radius;
+  setT(k.dist,dist.toFixed(3)+' m');setT(k.ret,mn(d.cum[i]+(i<d.n?(+r.reward[i]||0)*a.f:0),1));setT(k.cost,String(d.ins[i]));
+  const u=r.u[Math.min(i,r.u.length-1)]||[0,0];
+  [[k.u1,k.n1,u[0]],[k.u2,k.n2,u[1]]].forEach(b=>{const s='scaleX('+(+b[2]).toFixed(3)+')';if(b[0]._s!==s){b[0]._s=s;b[0].style.transform=s}setT(b[1],sg(+b[2]))});
+  v.mark(on);if(k.badge._on!==on){k.badge._on=on;k.badge.classList.toggle('on',on)}
+  setT(k.badge,on?`within ${ARM.reached_radius} m of the target`:`outside the ${ARM.reached_radius} m target ring`);
+}
+function thDraw(){
+  TH.P.forEach(thDrawP);
+  const sl=$('v7time'),ti=Math.round(TH.t);if(sl._v!==ti){sl._v=ti;sl.value=ti}
+  setT($('v7timeO'),(TH.t*ARM.dt).toFixed(2)+' s');
+}
+function thTick(dt){
+  if(TH.t>=TH.N){TH.hold+=dt;if(TH.hold<1.5)return;TH.hold=0;TH.t=0}
+  else TH.t=Math.min(TH.N,TH.t+dt*TH.speed/ARM.dt);
+  thDraw();
+}
+const thBtn=()=>{$('v7play').textContent=TH.play?'Pause':'Play'};
+$('v7play').addEventListener('click',()=>{TH.play=!TH.play;if(TH.play&&TH.t>=TH.N){TH.t=0;TH.hold=0}thBtn()});
+[['v7s1',1],['v7s05',0.5]].forEach(b=>$(b[0]).addEventListener('click',()=>{TH.speed=b[1];$('v7s1').setAttribute('aria-pressed',String(b[1]===1));$('v7s05').setAttribute('aria-pressed',String(b[1]===0.5))}));
+$('v7time').addEventListener('input',ev=>{TH.play=false;thBtn();TH.t=+ev.target.value;TH.hold=0;thDraw()});
+thBtn();
+
+/* ---------- 2. training progression: one panel per algorithm ---------- */
+const PROG={PPO:{seed:81,every:25000,budget:500000},SAC:{seed:80,every:10000,budget:200000}};
+let LQRRET=null;
+const progHTML=algo=>`<div class="v7ph"><h3 data-k="title"></h3><span class="v7badge" data-k="count">loading</span></div>
+<div class="v7pg"><div class="v7arm"><svg data-k="svg" role="img" aria-label="${algo}: the arm's episode at the selected training snapshot"></svg><div class="v7empty" data-k="empty" hidden><b data-k="emptyT"></b><span data-k="emptyN"></span></div></div>
+<div class="v7pc"><p class="small">Return of the snapshot's episode against training steps</p><div class="v7curve"><svg data-k="curve" role="img" aria-label="${algo}: return of each snapshot against training steps"></svg></div>
+<dl class="v7r"><dt>training steps</dt><dd data-k="step">–</dd><dt>episode return</dt><dd data-k="ret">–</dd><dt>final distance</dt><dd data-k="dist">–</dd></dl></div></div>
+<div class="ctl"><label><span>Snapshot</span><output data-k="out">–</output></label><input type="range" data-k="sl" min="0" max="0" step="1" value="0" aria-label="${algo} training snapshot" disabled></div>
+<div class="btns"><button class="btn" data-k="auto" disabled>Play training</button><button class="btn" data-k="replay" disabled>Replay episode</button></div>`;
+function mkProg(root,algo){
+  const spec=PROG[algo];root.innerHTML=progHTML(algo);
+  const k=keys(root),view=armView(k.svg);
+  const S={L:[],i:0,te:0,run:false,auto:false,gap:0,rate:1,cw:0,ch:0,sx:null,
+    msg:'Snapshots are being generated',
+    sub:`The ${algo} seed ${spec.seed} snapshot run, with one policy saved every ${num(spec.every)} steps up to ${num(spec.budget)}, is still training. This panel fills in when its episodes are exported.`};
+  setT(k.title,`${algo} seed ${spec.seed}`);
+  const cur=()=>S.L[S.i];
+  const autoBtn=()=>{k.auto.textContent=S.auto?'Pause':'Play training'};
+  function arm(){
+    const r=cur();if(!r){view.pose(0,0);view.trail(-1);view.mark(false);return}
+    const a=poseAt(view,r,S.te);view.mark(Math.hypot(a.p[0]-ARM.target[0],a.p[1]-ARM.target[1])<ARM.reached_radius);
+  }
+  const ghosts=()=>view.ghosts(S.L.slice(0,S.i).map((r,j)=>[r,S.i-j<=3?0.36:0.15]));
+  function curve(force){
+    const svg=k.curve,W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+    if(!force&&W===S.cw&&H===S.ch)return;S.cw=W;S.ch=H;
+    const m={l:44,r:14,t:12,b:26},xmax=Math.max(spec.budget,...S.L.map(r=>r.step));
+    let ymin=-300;S.L.forEach(r=>{if(r.return<ymin)ymin=Math.floor(r.return/100)*100});
+    const sx=S.sx=x=>m.l+x/xmax*(W-m.l-m.r),sy=y=>m.t+(0-y)/(0-ymin)*(H-m.t-m.b);
+    let o='';
+    for(let y=0;y>=ymin;y-=100)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(y)}" y2="${sy(y)}" stroke="var(--line)"/><text x="${m.l-6}" y="${sy(y)+4}" text-anchor="end">${y===0?'0':'−'+(-y)}</text>`;
+    o+=`<text x="${m.l}" y="${H-7}">0</text><text x="${W-m.r}" y="${H-7}" text-anchor="end">${fk(xmax)} steps</text>`;
+    if(LQRRET!=null&&LQRRET>ymin)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(LQRRET)}" y2="${sy(LQRRET)}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-m.r}" y="${sy(LQRRET)-6}" text-anchor="end" style="fill:var(--mute)">LQR</text>`;
+    if(S.L.length){
+      o+=`<polyline points="${S.L.map(r=>sx(r.step).toFixed(1)+','+sy(r.return).toFixed(1)).join(' ')}" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linejoin="round"/>`;
+      S.L.forEach(r=>{o+=`<circle cx="${sx(r.step).toFixed(1)}" cy="${sy(r.return).toFixed(1)}" r="2.5" fill="var(--c)"/>`});
+      const r=cur(),X=sx(r.step).toFixed(1);
+      o+=`<line x1="${X}" x2="${X}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="2 4"/><circle cx="${X}" cy="${sy(r.return).toFixed(1)}" r="6.5" fill="var(--c)" stroke="var(--bg)" stroke-width="2"/>`;
+    }else o+=`<text x="${(m.l+W-m.r)/2}" y="${(m.t+H-m.b)/2}" text-anchor="middle" style="fill:var(--mute)">no snapshots yet</text>`;
+    svg.innerHTML=o;
+  }
+  function show(i,anim){
+    S.i=Math.max(0,Math.min(S.L.length-1,i));const r=cur(),fd=+r.final_distance;
+    k.sl.value=S.i;setT(k.out,`${S.i+1} of ${S.L.length} · ${num(r.step)} steps`);
+    setT(k.step,num(r.step));setT(k.ret,mn(+r.return,1));setT(k.dist,fd.toFixed(3)+' m'+(fd<ARM.reached_radius?', reached':''));
+    ghosts();curve(true);
+    if(anim){S.te=0;S.run=true}else{S.te=prep(r).n;S.run=false}
+    arm();
+  }
+  function setData(L,msg,sub){
+    S.L=L;S.i=0;S.run=false;S.auto=false;autoBtn();if(msg){S.msg=msg;S.sub=sub||''}
+    const has=L.length>0;k.empty.hidden=has;[k.sl,k.auto,k.replay].forEach(e=>{e.disabled=!has});k.sl.max=Math.max(0,L.length-1);
+    setT(k.count,has?`${L.length} snapshot${L.length===1?'':'s'}`:'no snapshots yet');
+    if(has)show(L.length-1,false);
+    else{setT(k.emptyT,S.msg);setT(k.emptyN,S.sub);['out','step','ret','dist'].forEach(x=>setT(k[x],'–'));view.ghosts([]);arm();curve(true)}
+  }
+  function tick(dt){
+    if(!S.L.length)return;
+    if(S.run){S.te+=dt*S.rate/ARM.dt;if(S.te>=prep(cur()).n){S.run=false;S.gap=0}arm()}
+    else if(S.auto){S.gap+=dt;if(S.gap>=(RM?0.9:0.3)){S.gap=0;if(S.i<S.L.length-1)show(S.i+1,!RM);else{S.auto=false;autoBtn()}}}
+  }
+  function layout(){if(view.layout()){if(S.L.length)ghosts();arm()}curve(false)}
+  k.auto.addEventListener('click',()=>{S.auto=!S.auto;autoBtn();if(S.auto){S.rate=4;S.gap=0;show(S.i>=S.L.length-1?0:S.i,!RM)}});
+  k.replay.addEventListener('click',()=>{if(!S.L.length)return;S.rate=1;S.te=0;S.run=true});
+  k.sl.addEventListener('input',ev=>{S.auto=false;autoBtn();S.rate=1;show(+ev.target.value,!RM)});
+  k.curve.addEventListener('click',ev=>{if(!S.L.length||!S.sx)return;const x=ev.clientX-k.curve.getBoundingClientRect().left;let best=0,bd=Infinity;
+    S.L.forEach((r,i)=>{const d=Math.abs(S.sx(r.step)-x);if(d<bd){bd=d;best=i}});S.auto=false;autoBtn();S.rate=1;show(best,!RM)});
+  return{tick,layout,setData};
+}
+const PR=[mkProg($('v7gP'),'PPO'),mkProg($('v7gS'),'SAC')];
+
+/* ---------- 3. the two training loops on one clock of environment steps ---------- */
+/* DEFAULTS of models/ppo.py and models/sac.py. */
+const NST=2048,EP=10,MB=32,START=1000,BS=128,CAP=100000,HZ=3*NST,SHOW=8192;
+const RATE={fast:300,step:1/2.1},HOLD={fast:2.8,step:8};   /* environment steps per second; seconds the clock is held for one PPO update */
+const LP={n:RM?3000:0,play:!RM,mode:'fast',hold:null,end:0,key:''};
+const lp={P:{root:$('v7lP')},S:{root:$('v7lS')}};
+['P','S'].forEach(id=>{const o=lp[id];o.k=keys(o.root);o.li=[...o.k.st.children];o.W=0;o.H=0});
+function lpLayout(){
+  const c=$('v7clk'),W=c.clientWidth,H=c.clientHeight;
+  if(W&&H&&(W!==lp.cW||H!==lp.cH)){
+    lp.cW=W;lp.cH=H;c.textContent='';
+    const l=14,rw=W-28,sx=lp.sx=n=>l+n/HZ*rw;
+    const text=(x,y,s,a,st)=>{const t=el('text',{x,y,'text-anchor':a||'start'},c);if(st)t.setAttribute('style',st);t.textContent=s;return t};
+    text(l,16,'PPO','start','font-weight:600;fill:var(--act)');
+    lp.pf=[0,1,2].map(b=>el('rect',{x:sx(b*NST),y:22,width:0,height:20,fill:'var(--mint)'},c));
+    el('rect',{x:l,y:22,width:rw,height:20,fill:'none',stroke:'var(--line)'},c);
+    lp.pb=[0,1,2].map(b=>el('rect',{x:sx((b+1)*NST)-(b===2?6:3),y:18,width:6,height:28,fill:'var(--act)',opacity:0},c));
+    lp.pl=[0,1,2].map(b=>{const t=text(sx((b+1)*NST)-(b===2?10:7),16,'+320','end','fill:var(--act);font-weight:600');t.setAttribute('opacity',0);return t});
+    text(l,62,'SAC','start','font-weight:600;fill:var(--sac)');
+    text(l+rw,62,'+1 update per step from step 1 000','end','fill:var(--mute)');
+    lp.sr=el('rect',{x:l,y:68,width:0,height:20,fill:'var(--mute)','fill-opacity':0.5},c);
+    lp.sf=el('rect',{x:sx(START-1),y:68,width:0,height:20,fill:'var(--sac)'},c);
+    el('rect',{x:l,y:68,width:rw,height:20,fill:'none',stroke:'var(--line)'},c);
+    [0,START,NST,2*NST,HZ].forEach((t,i,a)=>{el('line',{x1:sx(t),x2:sx(t),y1:88,y2:94,stroke:'var(--mute)'},c);text(sx(t),112,num(t),i===0?'start':i===a.length-1?'end':'middle')});
+    lp.cur=el('line',{x1:l,x2:l,y1:18,y2:92,stroke:'var(--ink)','stroke-width':2},c);
+  }
+  ['P','S'].forEach(id=>{
+    const o=lp[id],svg=o.k.svg,w=svg.clientWidth,h=svg.clientHeight;if(!w||!h||(w===o.W&&h===o.H))return;
+    o.W=w;o.H=h;svg.textContent='';const rw=o.rw=w-2;
+    const text=(x,y,s)=>{const t=el('text',{x,y},svg);t.setAttribute('style','fill:var(--mute)');t.textContent=s;return t};
+    text(0,14,id==='P'?'rollout: 32 cells of 64 transitions':'replay buffer: first 8 192 of 100 000 slots');
+    o.fill=el('rect',{x:1,y:22,width:0,height:26,fill:'var(--c)','fill-opacity':0.3},svg);
+    if(id==='P')for(let i=1;i<MB;i++)el('line',{x1:1+i*rw/MB,x2:1+i*rw/MB,y1:22,y2:48,stroke:'var(--bg)','stroke-width':1.5},svg);
+    else o.ticks=el('path',{d:'',stroke:'var(--ink)','stroke-width':1.5,fill:'none'},svg);
+    el('rect',{x:1,y:22,width:rw,height:26,fill:'none',stroke:'var(--line)'},svg);
+    if(id==='P'){const sw=(rw-9*3)/EP;o.seg=Array.from({length:EP},(_,j)=>el('rect',{x:1+j*(sw+3),y:58,width:sw,height:8,fill:'var(--c)',opacity:0.14},svg))}
+    else{el('rect',{x:1,y:58,width:rw,height:8,fill:'none',stroke:'var(--line)'},svg);o.cap=el('rect',{x:1,y:58,width:0,height:8,fill:'var(--c)'},svg)}
+    o.txt=text(0,86,'');
+  });
+}
+function lpDraw(){
+  const n=LP.n,ni=Math.floor(n+1e-6),fr=n-ni,h=LP.hold?Math.min(1,LP.hold.t/HOLD[LP.mode]):-1,hold=h>=0;
+  const bd=Math.floor(ni/NST)-(hold?1:0),step=LP.mode==='step',done=n>=HZ&&!hold,m=ni+1;
+  let st='collect',kk=ni-bd*NST,u=0;                      /* PPO: stage, transitions in the rollout, minibatches done in this update */
+  if(hold){kk=NST;if(h<0.1)st='gae';else if(h<0.9){st='upd';u=Math.min(EP*MB-1,Math.floor((h-0.1)/0.8*EP*MB))}else{st='disc';u=EP*MB}}
+  const ep=Math.floor(u/MB);
+  if(lp.sx){
+    const sx=lp.sx;
+    lp.pf.forEach((e,b)=>{const a=b*NST;setA(e,'width',(sx(Math.max(a,Math.min(n,a+NST)))-sx(a)).toFixed(1))});
+    lp.pb.forEach((e,b)=>{const s=b<bd?1:(b===bd&&hold)?(st==='gae'?0.3:st==='upd'?0.3+0.7*u/(EP*MB):1):0;setA(e,'opacity',s.toFixed(2));setA(lp.pl[b],'opacity',s>0?1:0)});
+    setA(lp.sr,'width',(sx(Math.min(n,START-1))-sx(0)).toFixed(1));setA(lp.sf,'width',Math.max(0,sx(n)-sx(START-1)).toFixed(1));
+    const cx=sx(n).toFixed(1);setA(lp.cur,'x1',cx);setA(lp.cur,'x2',cx);
+  }
+  /* PPO lane */
+  const P=lp.P;let pon,pb,pu;
+  if(st==='collect'){pon=done?[]:step?(fr<0.35?[0]:fr<0.7?[1]:[]):[0,1];pu='0, not used yet';
+    pb=done?'end of the clock':step&&fr>=0.7?`stored: ${num(kk)} of 2 048 · no update until the rollout is full`:`collecting: ${num(kk)} of 2 048`}
+  else if(st==='gae'){pon=[2];pu='0, not used yet';pb='rollout full: computing the advantages'}
+  else if(st==='upd'){pon=[3];pu=`${ep} of 10 so far`;pb=`updating: pass ${ep+1} of 10, minibatch ${u%MB+1} of 32`}
+  else{pon=[4];pu='10, then discarded';pb='batch discarded'}
+  P.li.forEach((li,i)=>{const on=pon.includes(i);if(li._on!==on){li._on=on;li.classList.toggle('on',on)}});
+  setT(P.k.badge,pb);setT(P.k.n,num(ni));setT(P.k.g,num(bd*EP*MB+u));setT(P.k.u,pu);
+  if(P.fill){
+    setA(P.fill,'width',(P.rw*(st==='disc'?1-(h-0.9)/0.1:kk/NST)).toFixed(1));
+    setA(P.fill,'fill-opacity',(st==='upd'?0.3+0.6*u/(EP*MB):st==='disc'?0.9:0.3).toFixed(2));
+    P.seg.forEach((e,j)=>setA(e,'opacity',(st==='disc'||(st==='upd'&&j<ep)?1:st==='upd'&&j===ep?0.3+0.7*(u%MB)/MB:0.14).toFixed(2)));
+    setT(P.txt,`passes over this batch: ${st==='disc'?10:ep} of 10`);
+  }
+  /* SAC lane */
+  const S=lp.S,upd=Math.max(0,ni-(START-1)),act=m>=START,stage=Math.min(6,Math.floor(fr*7));let son,sb;
+  if(hold){son=[];sb='waiting: the shared clock is held while PPO updates'}
+  else if(done){son=[];sb='end of the clock'}
+  else if(!act){son=step?(fr<0.35?[0]:fr<0.7?[1]:[]):[0,1];sb=`step ${num(m)}: random action, no update before step 1 000`}
+  else{son=step?[stage]:[0,1,2,3,4,5,6];sb=step?`step ${num(m)}: stage ${stage+1} of 7`:'one update after every step'}
+  S.li.forEach((li,i)=>{const on=son.includes(i);if(li._on!==on){li._on=on;li.classList.toggle('on',on)}});
+  if(S.root._w!==hold){S.root._w=hold;S.root.classList.toggle('wait',hold)}
+  setT(S.k.badge,sb);setT(S.k.n,num(ni));setT(S.k.g,num(upd));setT(S.k.u,ni?(BS*upd/ni).toFixed(1):'0.0');
+  if(S.fill){
+    const fw=S.rw*Math.min(ni,SHOW)/SHOW;setA(S.fill,'width',fw.toFixed(1));setA(S.cap,'width',Math.max(ni?1:0,S.rw*ni/CAP).toFixed(1));
+    setT(S.txt,`whole buffer: ${(100*ni/CAP).toFixed(1)}% of 100 000 slots filled`);
+    const draw=act&&!hold&&!done&&(!step||stage>=2),key=!draw?'':step?'s'+m:'f'+Math.floor(performance.now()/220);
+    if(key!==LP.key){LP.key=key;let d='';if(draw)for(let i=0;i<BS;i++)d+='M'+(1+Math.random()*fw).toFixed(1)+' 24V46';S.ticks.setAttribute('d',d)}
+  }
+  const sl=$('v7lclk');if(sl._v!==ni){sl._v=ni;sl.value=ni}
+  setT($('v7lclkO'),'step '+num(ni));
+}
+function lpTick(dt){
+  if(LP.hold){LP.hold.t+=dt;if(LP.hold.t>=HOLD[LP.mode])LP.hold=null}
+  else if(LP.n>=HZ){LP.end+=dt;if(LP.end>=1.5){LP.end=0;LP.n=0}}
+  else{const next=(Math.floor(LP.n/NST+1e-9)+1)*NST;LP.n+=RATE[LP.mode]*dt;if(LP.n>=next){LP.n=next;LP.hold={t:0}}}
+  lpDraw();
+}
+const lpBtn=()=>{$('v7lplay').textContent=LP.play?'Pause':'Play'};
+const lpMode=mode=>{if(LP.hold&&mode!==LP.mode)LP.hold.t*=HOLD[mode]/HOLD[LP.mode];LP.mode=mode;$('v7lfast').setAttribute('aria-pressed',String(mode==='fast'));$('v7lstep').setAttribute('aria-pressed',String(mode==='step'));lpDraw()};
+const lpJump=n=>{LP.n=n;LP.hold=null;LP.end=0;LP.play=true;lpBtn();lpMode('step')};
+$('v7lplay').addEventListener('click',()=>{LP.play=!LP.play;if(LP.play&&LP.n>=HZ&&!LP.hold){LP.n=0;LP.end=0}lpBtn()});
+$('v7lfast').addEventListener('click',()=>lpMode('fast'));
+$('v7lstep').addEventListener('click',()=>lpMode('step'));
+$('v7lj1').addEventListener('click',()=>lpJump(START-3));
+$('v7lj2').addEventListener('click',()=>lpJump(NST-3));
+$('v7lclk').addEventListener('input',ev=>{LP.play=false;lpBtn();LP.n=+ev.target.value;LP.hold=null;LP.end=0;lpDraw()});
+lpBtn();
+
+/* ---------- layout, data, frame loop ---------- */
+function relayout(){TH.P.forEach(P=>P.view.layout());thDraw();PR.forEach(p=>p.layout());lpLayout();lpDraw()}
+const ro=new ResizeObserver(relayout);Object.keys(VIS).forEach(id=>ro.observe($(id)));
+relayout();
+fetch('rollouts.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  if(d.arm&&d.arm.link)ARM=Object.assign({},ARM,d.arm);
+  const F=(d.final||[]).filter(okRun),byId={};F.forEach(r=>{byId[r.id]=r});
+  const lqr=F.find(r=>r.algo==='LQR');if(lqr)LQRRET=+lqr.return;
+  TH.P.forEach(P=>{P.view.W=0;P.view.layout()});       /* the scene may have new geometry */
+  const pick=(P,def)=>{
+    const opts=F.filter(r=>r.algo===P.kind);if(!opts.length){setT(P.k.badge,'no episode in the data');return}
+    if(P.k.sel){opts.forEach(r=>{const o=document.createElement('option');o.value=r.id;o.textContent=r.label||r.id;P.k.sel.appendChild(o)});
+      P.k.sel.disabled=false;P.k.sel.value=byId[def]?def:opts[0].id;
+      P.k.sel.addEventListener('change',()=>{if(byId[P.k.sel.value]){thBind(P,byId[P.k.sel.value]);thDraw()}})}
+    thBind(P,byId[def]&&byId[def].algo===P.kind?byId[def]:opts[0]);
+  };
+  pick(TH.P[0],'lqr');pick(TH.P[1],'ppo81');pick(TH.P[2],'sac80');
+  TH.N=Math.max(1,...TH.P.filter(P=>P.run).map(P=>P.run.q.length-1));$('v7time').max=TH.N;if(RM)TH.t=TH.N;
+  thDraw();
+  const pr=d.progress||{};
+  PR[0].setData((pr.PPO||[]).filter(okRun));PR[1].setData((pr.SAC||[]).filter(okRun));
+  PR.forEach(p=>p.layout());
+}).catch(()=>{
+  TH.P.forEach(P=>setT(P.k.badge,'The rollout data could not be loaded'));
+  PR.forEach(p=>p.setData([],'The rollout data could not be loaded','rollouts.json was not found next to this page.'));
+});
+/* The measured consequence, from the same run data as Parts 2 to 6; the sentence in the page is the fallback. */
+fetch('runs.json').then(r=>r.json()).then(d=>{
+  const R=(d.runs||[]).filter(r=>r.source==='ours'&&r.variation==='base'&&r.steps&&r.steps.length),P=R.filter(r=>r.algo==='PPO'),S=R.filter(r=>r.algo==='SAC');
+  if(!P.length||!S.length)return;
+  const last=(r,k)=>r[k][r[k].length-1],mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const pace=rs=>mean(rs.map(r=>last(r,'wall_clock')))/mean(rs.map(r=>last(r,'steps')));
+  const at=rs=>rs.map(r=>{const i=r.steps.indexOf(200000);return i<0?null:r.return[i]});
+  const p=at(P),s=at(S);if(p.concat(s).some(x=>x==null))return;
+  $('v7cons').textContent=`Per environment step SAC took about ${(pace(S)/pace(P)).toFixed(0)} times as long as PPO on our laptop, because it updates on 128 replayed transitions after every step. In exchange it learned more from each step: at 200 000 environment steps SAC averaged ${mn(mean(s),1)} over ${S.length} seeds, against ${mn(mean(p),1)} for PPO over ${P.length} seeds.`;
+}).catch(()=>{});
+let lastF=0;
+function v7frame(now){
+  const dt=Math.min(0.1,(now-lastF)/1000);lastF=now;
+  if(VIS.v7theatre&&TH.play)thTick(dt);
+  if(VIS.v7prog)PR.forEach(p=>p.tick(dt));
+  if(VIS.v7loops&&LP.play)lpTick(dt);
+  requestAnimationFrame(v7frame);
+}
+requestAnimationFrame(v7frame);
+}
+</script>
