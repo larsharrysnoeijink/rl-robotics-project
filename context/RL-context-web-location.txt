@@ -101,8 +101,7 @@ https://andreucecilia.github.io/rl-robotics/llms-full.txt
 (short index: /llms.txt · machine-readable: /static/contentIndex.json)
 Use it to understand, not to outsource
 
-Ask your assistant to explain, quiz you, and check your derivations, rather than to
-produce your exercise or milestone answers. Graded work is evaluated on your
+Ask your assistant to explain, quiz you, and check your derivations. Graded work is evaluated on your
 depth of analysis, and the exams are written without an assistant:
 understanding you didn’t build yourself won’t survive them.
 
